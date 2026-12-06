@@ -799,10 +799,14 @@ class _BookTourScreenState extends ConsumerState<BookTourScreen> {
               if (_step > 0)
                 TextButton(onPressed: _back, child: const Text('Back')),
               const Spacer(),
-              StageButton(
-                label: _step == _questions - 1 ? 'See the Tour' : 'Next',
-                icon: _step == _questions - 1 ? Icons.auto_awesome : null,
-                onPressed: _stepValid ? _next : null,
+              // Wraps its label rather than overflowing on a narrow phone.
+              Flexible(
+                flex: 1000,
+                child: StageButton(
+                  label: _step == _questions - 1 ? 'See the Tour' : 'Next',
+                  icon: _step == _questions - 1 ? Icons.auto_awesome : null,
+                  onPressed: _stepValid ? _next : null,
+                ),
               ),
             ],
           ),
@@ -1557,10 +1561,13 @@ class _BookTourScreenState extends ConsumerState<BookTourScreen> {
             children: [
               TextButton(onPressed: _back, child: const Text('Back')),
               const Spacer(),
-              StageButton(
-                label: _saving ? 'Booking…' : 'Book The Tour',
-                icon: Icons.confirmation_number_outlined,
-                onPressed: tour == null || _saving ? null : () => _book(tour),
+              Flexible(
+                flex: 1000,
+                child: StageButton(
+                  label: _saving ? 'Booking…' : 'Book The Tour',
+                  icon: Icons.confirmation_number_outlined,
+                  onPressed: tour == null || _saving ? null : () => _book(tour),
+                ),
               ),
             ],
           ),
@@ -1817,11 +1824,13 @@ class _BigChoice extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
-        child: SizedBox(
-          width: 76,
-          height: 84,
+        // Grows with large text rather than clipping the caption.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints.tightFor(width: 76)
+              .copyWith(minHeight: 84),
           child: ExcludeSemantics(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
