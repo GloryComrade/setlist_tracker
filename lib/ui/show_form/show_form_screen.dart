@@ -1483,6 +1483,11 @@ class _VenuePicker extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(
+                "WHAT KIND OF SHOW?",
+                style: Theme.of(context).textTheme.headlineLarge,
+              ),
+              const SizedBox(height: 16),
               // Runners with only Runs see the two cards, as before Genres.
               if (genres.length > 1) ...[
                 GenreChips(
@@ -1492,11 +1497,6 @@ class _VenuePicker extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
               ],
-              Text(
-                "WHAT KIND OF SHOW?",
-                style: Theme.of(context).textTheme.headlineLarge,
-              ),
-              const SizedBox(height: 16),
               for (final v in Venue.values) ...[
                 _VenueCard(
                   venue: v,

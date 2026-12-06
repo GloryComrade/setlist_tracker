@@ -62,9 +62,19 @@ String weekTotalText(List<Show> shows) {
   }
   final seconds = shows.fold<int>(0, (sum, s) => sum + s.durationSeconds);
   if (sports.length == 1) {
-    return sportDistanceText(sports.first, miles) ?? formatDuration(seconds);
+    return sportDistanceText(sports.first, miles) ?? hoursText(seconds);
   }
-  return formatDuration(seconds);
+  return hoursText(seconds);
+}
+
+/// Time on stage as words, so it never reads as a pace: "3 hr 34 min",
+/// "45 min", "2 hr".
+String hoursText(int seconds) {
+  final minutes = (seconds / 60).round();
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  if (h == 0) return '$m min';
+  return m == 0 ? '$h hr' : '$h hr $m min';
 }
 
 /// The Setlist's main action. It lives on the tab shell's Scaffold (not the
@@ -284,6 +294,10 @@ class _Header extends StatelessWidget {
               child: Text(
                 shows.isEmpty
                     ? 'Every run is a Show. Book your first one.'
+                    : weekShows.any((s) => s.sport != Sport.run)
+                    // Mixed Genres: the count first, then the time.
+                    ? '$n ${n == 1 ? 'Show' : 'Shows'} this week · '
+                          '${weekTotalText(weekShows)}'
                     : '${weekTotalText(weekShows)} this week across $n '
                           '${n == 1 ? 'Show' : 'Shows'}',
                 style: TextStyle(

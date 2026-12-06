@@ -431,7 +431,8 @@ void main() {
       expect(saved.durationSeconds, 2700);
       expect(saved.extras?.strengthFocus, StrengthFocus.upper);
       // The ticket leads with the time.
-      expect(find.text('45:00'), findsNWidgets(2));
+      expect(find.text('45:00'), findsOneWidget);
+      expect(find.text('45 min'), findsOneWidget);
     });
 
     testWidgets('a row saves its stroke rate; an Other saves its name', (
@@ -627,7 +628,7 @@ void main() {
       expect(find.text('RUN · EASY · OUTDOOR'), findsOneWidget);
       expect(find.text('SWIM · EASY · POOL'), findsOneWidget);
       // Mixed Genres add up time, not miles.
-      expect(find.text('2:18:00'), findsOneWidget);
+      expect(find.text('2 hr 18 min'), findsOneWidget);
 
       await tester.tap(find.text('All Genres'));
       await tester.pumpAndSettle();
@@ -652,7 +653,7 @@ void main() {
       );
       expect(
         weekTotalText([_show('a', sport: Sport.yoga, miles: 0, seconds: 3600)]),
-        '1:00:00',
+        '1 hr',
       );
     });
   });
