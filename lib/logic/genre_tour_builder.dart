@@ -1340,7 +1340,13 @@ class GenreTourBuilder {
           w,
           d,
           paces,
-          venue ?? _venueFor(s, pref, w.type),
+          venue ??
+              // A pool event's Headliners stay in the pool on a mix.
+              (pref == VenuePreference.mix &&
+                      eventVenue == Venue.studio &&
+                      w.type == WorkoutType.long
+                  ? Venue.studio
+                  : _venueFor(s, pref, w.type)),
           setSport: setSport,
         );
         if (i == weeks - 1) {
