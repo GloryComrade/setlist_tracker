@@ -76,3 +76,38 @@ export function isObject(v: unknown): v is Record<string, unknown> {
 export function byteLength(text: string): number {
   return encoder.encode(text).length;
 }
+
+// ---- Genres and older app builds ----
+//
+// From build 7 the app logs any sport (a Genre) and sends this header with
+// every request. Builds without it (1.0 builds 5 and 6, and anything older)
+// only understand Runs: they would show a 40 mi ride as a 40 mi run, and an
+// edit there would save it back without its Genre. So those builds are only
+// ever shown Runs, and their saves can't erase a stored Genre.
+
+export const CLIENT_HEADER = "X-Setlist-Client";
+
+/** The first client version that understands Genres. */
+export const GENRE_CLIENT = 2;
+
+/** The app's client version from [request]; 1 when the header is missing. */
+export function clientVersion(request: Request): number {
+  const raw = request.headers.get(CLIENT_HEADER);
+  if (!raw || !/^\d{1,4}$/.test(raw.trim())) return 1;
+  return parseInt(raw.trim(), 10);
+}
+
+/** True for app builds from before Genres. */
+export function isLegacyClient(request: Request): boolean {
+  return clientVersion(request) < GENRE_CLIENT;
+}
+
+/**
+ * SQL that keeps only Runs (records with no `sport`, or `sport` "run") of
+ * the record alias [alias]. Empty for clients that understand Genres.
+ */
+export function runsOnly(alias: string, legacy: boolean): string {
+  return legacy
+    ? ` AND coalesce(json_extract(${alias}.data, '$.sport'), 'run') = 'run'`
+    : "";
+}

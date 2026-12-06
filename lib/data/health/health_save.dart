@@ -1,4 +1,4 @@
-/// Saving new Shows to Apple Health as running workouts.
+/// Saving new Shows to Apple Health as workouts of their Genre.
 library;
 
 import 'package:flutter/foundation.dart';
@@ -27,6 +27,7 @@ HealthRunToSave healthRunFor(Show show, {List<GpsPoint> route = const []}) {
     distanceMiles: show.distanceMiles,
     indoor: show.venue == Venue.studio,
     route: route,
+    sport: show.sport,
   );
 }
 
@@ -36,7 +37,7 @@ bool shouldSaveToHealth(Show show, AppSettings settings, HealthSource health) =>
     settings.healthSave &&
     health.available &&
     show.healthWorkoutId == null &&
-    show.distanceMiles > 0 &&
+    (show.distanceMiles > 0 || !show.sport.hasDistance) &&
     show.durationSeconds > 0;
 
 /// Saves a just-booked [show] to Health and keeps Health's id on it, so the

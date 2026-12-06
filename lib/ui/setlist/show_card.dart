@@ -3,20 +3,43 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../logic/show_math.dart';
 import '../../logic/spoken.dart';
+import '../../logic/sport_format.dart';
 import '../../models/show.dart';
+import '../../models/sport.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/album_art.dart';
+import '../widgets/genre_chips.dart';
+import '../widgets/sport_glyph.dart';
 import '../widgets/stage_widgets.dart';
 
 /// One Show on the Setlist, styled like a ticket stub.
 class ShowCard extends StatelessWidget {
-  const ShowCard({super.key, required this.show});
+  const ShowCard({super.key, required this.show, this.genreMark = false});
   final Show show;
+
+  /// Puts the Genre on the stub (its glyph in the venue mark) and in the
+  /// workout line. Always on for Shows that aren't Runs; the Setlist also
+  /// turns it on for Runs once it holds more than one Genre, so an all-Run
+  /// Setlist looks exactly as it did.
+  final bool genreMark;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final song = show.song;
+    final run = show.sport == Sport.run;
+    final genre = genreMark || !run;
+    // Runs print as they always have; other Genres in their own units,
+    // and time-only Genres lead with the time.
+    final amount = run
+        ? formatMiles(show.distanceMiles)
+        : showHeadlineAmount(show);
+    final pace = run ? formatPace(show.paceSecondsPerMile) : showPaceText(show);
+    final timeIsAmount = !run && showDistanceText(show) == null;
+    final line = genre
+        ? '${show.sportLabel} · ${show.workoutType.label} · '
+              '${venueName(show.sport, show.venue)}'
+        : '${show.workoutType.label} · ${show.venue.label}';
     return Card(
       shape: const TicketBorder(),
       clipBehavior: Clip.antiAlias,
@@ -63,7 +86,7 @@ class ShowCard extends StatelessWidget {
                           ),
                         ),
                         Icon(
-                          iconFor(show.venue),
+                          genre ? sportIcon(show.sport) : iconFor(show.venue),
                           color: markFor(show.venue),
                           size: 18,
                         ),
@@ -80,8 +103,7 @@ class ShowCard extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  '${show.workoutType.label.toUpperCase()} · '
-                                  '${show.venue.label.toUpperCase()}',
+                                  line.toUpperCase(),
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
@@ -105,30 +127,34 @@ class ShowCard extends StatelessWidget {
                               textBaseline: TextBaseline.alphabetic,
                               children: [
                                 Text(
-                                  formatMiles(show.distanceMiles),
+                                  amount,
                                   style: theme.textTheme.headlineMedium
                                       ?.copyWith(
                                         fontFeatures: StageFonts.tabular,
                                       ),
                                 ),
-                                const SizedBox(width: 14),
-                                Text(
-                                  formatPace(show.paceSecondsPerMile),
-                                  style: theme.textTheme.headlineSmall
-                                      ?.copyWith(
-                                        color: StageColors.amber,
-                                        fontFeatures: StageFonts.tabular,
-                                      ),
-                                ),
-                                const SizedBox(width: 14),
-                                Text(
-                                  formatDuration(show.durationSeconds),
-                                  style: theme.textTheme.headlineSmall
-                                      ?.copyWith(
-                                        color: StageColors.textMuted,
-                                        fontFeatures: StageFonts.tabular,
-                                      ),
-                                ),
+                                if (pace != null) ...[
+                                  const SizedBox(width: 14),
+                                  Text(
+                                    pace,
+                                    style: theme.textTheme.headlineSmall
+                                        ?.copyWith(
+                                          color: StageColors.amber,
+                                          fontFeatures: StageFonts.tabular,
+                                        ),
+                                  ),
+                                ],
+                                if (!timeIsAmount) ...[
+                                  const SizedBox(width: 14),
+                                  Text(
+                                    formatDuration(show.durationSeconds),
+                                    style: theme.textTheme.headlineSmall
+                                        ?.copyWith(
+                                          color: StageColors.textMuted,
+                                          fontFeatures: StageFonts.tabular,
+                                        ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),

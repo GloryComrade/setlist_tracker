@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:health/health.dart';
 
 import '../../models/gps_track.dart';
+import '../../models/sport.dart';
 import 'health_source.dart';
 
 /// Native builds. Only iPhone has Apple Health.
@@ -78,8 +79,7 @@ class AppleHealthSource implements HealthSource {
       final w = p.value;
       if (w is! WorkoutHealthValue) continue;
       final type = w.workoutActivityType;
-      final treadmill = type == HealthWorkoutActivityType.RUNNING_TREADMILL;
-      if (type != HealthWorkoutActivityType.RUNNING && !treadmill) continue;
+      final (sport, typeIndoor) = healthSport(type);
       final meters = w.totalDistance;
       final active = w.duration;
       final elevationM = w.elevationAscended;
@@ -93,12 +93,14 @@ class AppleHealthSource implements HealthSource {
           durationSeconds: active != null && active > 0
               ? active.round()
               : p.dateTo.difference(p.dateFrom).inSeconds,
-          indoor: w.indoorWorkout ?? (treadmill ? true : null),
+          indoor: w.indoorWorkout ?? typeIndoor,
           elevationGainFt: elevationM == null
               ? null
               : elevationM.toDouble() * _feetPerMeter,
           tempF: tempC == null ? null : tempC.toDouble() * 9 / 5 + 32,
           sourceName: p.sourceName.isEmpty ? null : p.sourceName,
+          sport: sport,
+          sportName: sport == Sport.other ? healthTypeName(type) : null,
         ),
       );
     }
@@ -167,12 +169,12 @@ class AppleHealthSource implements HealthSource {
     await _configure();
     try {
       final uuid = await _health.writeWorkoutDataUUID(
-        activityType: run.indoor
-            ? HealthWorkoutActivityType.RUNNING_TREADMILL
-            : HealthWorkoutActivityType.RUNNING,
+        activityType: healthTypeFor(run.sport, indoor: run.indoor),
         start: run.start,
         end: run.end,
-        totalDistance: (run.distanceMiles * _metersPerMile).round(),
+        totalDistance: run.distanceMiles > 0
+            ? (run.distanceMiles * _metersPerMile).round()
+            : null,
         metadata: WorkoutMetadata(indoorWorkout: run.indoor),
         recordingMethod: run.route.isEmpty
             ? RecordingMethod.manual
@@ -245,4 +247,65 @@ class AppleHealthSource implements HealthSource {
       return null;
     }
   }
+}
+
+/// The Genre of a Health workout type, and whether the type itself says
+/// indoors (true), outdoors (false) or doesn't say (null).
+(Sport, bool?) healthSport(HealthWorkoutActivityType type) => switch (type) {
+  HealthWorkoutActivityType.RUNNING => (Sport.run, null),
+  HealthWorkoutActivityType.RUNNING_TREADMILL => (Sport.run, true),
+  HealthWorkoutActivityType.WALKING => (Sport.walk, null),
+  HealthWorkoutActivityType.WALKING_TREADMILL => (Sport.walk, true),
+  HealthWorkoutActivityType.HIKING => (Sport.hike, false),
+  HealthWorkoutActivityType.BIKING ||
+  HealthWorkoutActivityType.HAND_CYCLING => (Sport.ride, null),
+  HealthWorkoutActivityType.BIKING_STATIONARY => (Sport.ride, true),
+  HealthWorkoutActivityType.SWIMMING => (Sport.swim, null),
+  HealthWorkoutActivityType.SWIMMING_POOL => (Sport.swim, true),
+  HealthWorkoutActivityType.SWIMMING_OPEN_WATER => (Sport.swim, false),
+  HealthWorkoutActivityType.ROWING => (Sport.row, null),
+  HealthWorkoutActivityType.ROWING_MACHINE => (Sport.row, true),
+  HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING ||
+  HealthWorkoutActivityType.FUNCTIONAL_STRENGTH_TRAINING ||
+  HealthWorkoutActivityType.STRENGTH_TRAINING => (Sport.strength, true),
+  HealthWorkoutActivityType.HIGH_INTENSITY_INTERVAL_TRAINING => (
+    Sport.hiit,
+    null,
+  ),
+  HealthWorkoutActivityType.YOGA => (Sport.yoga, null),
+  _ => (Sport.other, null),
+};
+
+/// The Health type a [sport] Show is saved as.
+HealthWorkoutActivityType healthTypeFor(Sport sport, {required bool indoor}) =>
+    switch (sport) {
+      Sport.run =>
+        indoor
+            ? HealthWorkoutActivityType.RUNNING_TREADMILL
+            : HealthWorkoutActivityType.RUNNING,
+      Sport.walk => HealthWorkoutActivityType.WALKING,
+      Sport.hike => HealthWorkoutActivityType.HIKING,
+      Sport.ride =>
+        indoor
+            ? HealthWorkoutActivityType.BIKING_STATIONARY
+            : HealthWorkoutActivityType.BIKING,
+      Sport.swim =>
+        indoor
+            ? HealthWorkoutActivityType.SWIMMING_POOL
+            : HealthWorkoutActivityType.SWIMMING_OPEN_WATER,
+      Sport.row =>
+        indoor
+            ? HealthWorkoutActivityType.ROWING_MACHINE
+            : HealthWorkoutActivityType.ROWING,
+      Sport.strength => HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING,
+      Sport.hiit => HealthWorkoutActivityType.HIGH_INTENSITY_INTERVAL_TRAINING,
+      Sport.yoga => HealthWorkoutActivityType.YOGA,
+      Sport.other => HealthWorkoutActivityType.OTHER,
+    };
+
+/// "STAIR_CLIMBING" -> "Stair climbing".
+String healthTypeName(HealthWorkoutActivityType type) {
+  final words = type.name.toLowerCase().split('_');
+  final s = words.join(' ');
+  return s.isEmpty ? 'Workout' : '${s[0].toUpperCase()}${s.substring(1)}';
 }

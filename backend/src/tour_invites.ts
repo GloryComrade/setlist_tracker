@@ -13,7 +13,7 @@
 
 import { getProfile, IS_CREW, isCrew, RACE_DISTANCES, utcDate } from "./crew";
 import { ApiError, json, noContent, readJson } from "./http";
-import { iso, isObject } from "./util";
+import { iso, isLegacyClient, isObject, runsOnly } from "./util";
 
 export const MAX_TOUR_INVITES = 50;
 const TOUR_NAME_MAX = 60;
@@ -25,6 +25,10 @@ export interface TourInvite {
   tourName: string;
   raceDate: string;
   raceDistance: (typeof RACE_DISTANCES)[number];
+  /** The Tour's Genre ("run" for Tours from before Genres). */
+  sport: string;
+  /** Opening Night's event for non-running Tours, e.g. "century". */
+  event: string | null;
   createdAt: string;
 }
 
@@ -121,6 +125,7 @@ export async function tourInvites(
   db: D1Database,
   me: string,
   now: Date = new Date(),
+  legacy = false,
 ): Promise<TourInvite[]> {
   const live = (path: string, stored: string) =>
     `coalesce(json_extract(t.data, '${path}'), i.${stored})`;
@@ -131,10 +136,12 @@ export async function tourInvites(
               coalesce(p.color, 0) AS color,
               ${live("$.name", "tour_name")} AS tour_name,
               substr(${live("$.setup.raceDate", "race_date")}, 1, 10) AS race_date,
-              ${live("$.setup.raceDistance", "race_distance")} AS race_distance
+              ${live("$.setup.raceDistance", "race_distance")} AS race_distance,
+              json_extract(t.data, '$.sport') AS sport,
+              json_extract(t.data, '$.event') AS event
        FROM crew_tour_invites i
        JOIN records t ON t.kind = 'tours' AND t.id = i.tour_id
-         AND t.user_id = i.from_user AND t.deleted_at IS NULL
+         AND t.user_id = i.from_user AND t.deleted_at IS NULL${runsOnly("t", legacy)}
        LEFT JOIN crew_profiles p ON p.user_id = i.from_user
        WHERE i.to_user = ?1 AND i.dismissed_at IS NULL
          AND substr(${live("$.setup.raceDate", "race_date")}, 1, 10) >= ?2
@@ -152,6 +159,8 @@ export async function tourInvites(
       tour_name: unknown;
       race_date: string;
       race_distance: unknown;
+      sport: unknown;
+      event: unknown;
     }>();
   return results.map((r) => ({
     id: r.id,
@@ -160,6 +169,8 @@ export async function tourInvites(
     tourName: nameOf(r.tour_name),
     raceDate: r.race_date,
     raceDistance: distanceOf(r.race_distance),
+    sport: typeof r.sport === "string" ? r.sport : "run",
+    event: typeof r.event === "string" ? r.event : null,
     createdAt: r.created_at,
   }));
 }
@@ -190,7 +201,11 @@ export async function tourInvitesRoute(
 ): Promise<Response | null> {
   const m = request.method;
   if (parts.length === 0) {
-    if (m === "GET") return json({ invites: await tourInvites(db, me) });
+    if (m === "GET") {
+      return json({
+        invites: await tourInvites(db, me, new Date(), isLegacyClient(request)),
+      });
+    }
     if (m === "POST") {
       return json({ invited: await inviteToTour(db, me, await readJson(request)) });
     }

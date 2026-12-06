@@ -3,7 +3,25 @@
 import type { Env } from "./env";
 import { ApiError, json, readJson } from "./http";
 import { type Background, detached, notifyNewShows } from "./push";
-import { byteLength, iso, isObject, normalizeIso } from "./util";
+import {
+  byteLength,
+  isLegacyClient,
+  iso,
+  isObject,
+  normalizeIso,
+  runsOnly,
+} from "./util";
+
+/**
+ * Fields an app build from before Genres doesn't know about. When such a
+ * build saves a record, these are copied over from the stored copy so the
+ * save can't erase them (src/util.ts, "Genres and older app builds").
+ */
+export const GENRE_FIELDS = ["sport", "sportName", "extras", "sports", "event"] as const;
+
+const KEEP_GENRE_FIELDS = `json_patch(excluded.data, json_object(${GENRE_FIELDS.map(
+  (k) => `'${k}', records.data -> '$.${k}'`,
+).join(", ")}))`;
 
 export const SYNC_TABLES = ["shows", "gear", "saved_mixes", "tours"] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];
@@ -75,7 +93,9 @@ export async function upsertRows(
   table: SyncTable,
   rows: InRow[],
   now: Date = new Date(),
+  opts: { legacy?: boolean } = {},
 ): Promise<{ rejected: string[]; added: string[]; syncedAt: string }> {
+  const data = opts.legacy ? KEEP_GENRE_FIELDS : "excluded.data";
   const syncedAt = iso(now);
   if (rows.length === 0) return { rejected: [], added: [], syncedAt };
 
@@ -123,7 +143,7 @@ export async function upsertRows(
              ?3
            FROM json_each(?4) AS j WHERE true
            ON CONFLICT (kind, id) DO UPDATE SET
-             data = excluded.data,
+             data = ${data},
              updated_at = excluded.updated_at,
              deleted_at = excluded.deleted_at,
              synced_at = excluded.synced_at
@@ -152,12 +172,18 @@ export async function pullRows(
   db: D1Database,
   userId: string,
   table: SyncTable,
-  opts: { since?: string | null; offset?: number; limit?: number },
+  opts: {
+    since?: string | null;
+    offset?: number;
+    limit?: number;
+    /** An app build from before Genres: Runs only. */
+    legacy?: boolean;
+  },
 ): Promise<OutRow[]> {
   const { results } = await db
     .prepare(
       `SELECT id, data, updated_at, deleted_at, synced_at FROM records
-       WHERE user_id = ?1 AND kind = ?2 AND synced_at > ?3
+       WHERE user_id = ?1 AND kind = ?2 AND synced_at > ?3${runsOnly("records", !!opts.legacy)}
        ORDER BY synced_at, id
        LIMIT ?4 OFFSET ?5`,
     )
@@ -214,7 +240,9 @@ export async function pushRoute(
 ): Promise<Response> {
   const table = syncTable(tableName);
   const rows = parseRows(await readJson(request));
-  const { rejected, added } = await upsertRows(env.DB, userId, table, rows);
+  const { rejected, added } = await upsertRows(env.DB, userId, table, rows, new Date(), {
+    legacy: isLegacyClient(request),
+  });
   // A Crew mate's new Show: push notification (src/push.ts).
   if (table === "shows" && added.length > 0) {
     background(notifyNewShows(env, userId, added));
@@ -250,6 +278,7 @@ export async function pullRoute(
     since,
     offset: intParam(params.get("offset"), 0, 0, Number.MAX_SAFE_INTEGER),
     limit: intParam(params.get("limit"), MAX_ROWS, 1, MAX_ROWS),
+    legacy: isLegacyClient(request),
   });
   return json({ rows });
 }

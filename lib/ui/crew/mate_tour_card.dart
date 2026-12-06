@@ -5,9 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/crew/crew_controller.dart';
 import '../../data/providers.dart';
+import '../../logic/genre_tour_builder.dart' show formatMinutes;
+import '../../logic/sport_format.dart';
 import '../../models/crew.dart';
 import '../../models/tour.dart';
+import '../../models/sport.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/sport_glyph.dart';
 import '../widgets/stage_widgets.dart';
 import 'crew_widgets.dart';
 
@@ -32,6 +36,8 @@ void bookTourFeaturing(
       raceDate: tour.raceDate,
       raceDistance: tour.raceDistance,
       tourName: tour.name,
+      sport: tour.sport,
+      event: tour.event,
     ),
   );
 }
@@ -62,8 +68,15 @@ class MateTourCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final mine = ref.watch(activeTourProvider).value;
     final together = coHeadlining(mine, mate);
-    final countdown = openingNightLine(tour.raceDate);
+    final countdown = openingNightLine(
+      tour.raceDate,
+      finale: tour.sport.finale,
+    );
     final p = progress;
+    final raceLine = Text(
+      '${tour.raceLabel} · ${_raceDay.format(tour.raceDate)}',
+      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,13 +93,21 @@ class MateTourCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                '${tour.raceDistance.label} · ${_raceDay.format(tour.raceDate)}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
+              // A running Tour reads as it always has; other Genres lead
+              // with their glyph.
+              if (tour.sport.isRun)
+                raceLine
+              else
+                Row(
+                  children: [
+                    for (final s in tour.sport.sports) ...[
+                      SportGlyph(s, size: 16, color: Colors.white),
+                      const SizedBox(width: 4),
+                    ],
+                    const SizedBox(width: 2),
+                    Expanded(child: raceLine),
+                  ],
                 ),
-              ),
               if (countdown != null)
                 Text(countdown, style: const TextStyle(color: Colors.white)),
               if (p != null) ...[
@@ -144,8 +165,13 @@ class MateTourCard extends ConsumerWidget {
   }
 }
 
-/// "2 of 5 Shows · 12.4 mi" for a Crew mate's week.
+/// "2 of 5 Shows · 12.4 mi" for a Crew mate's week ("3,200 yd" on a Swim
+/// Tour, "4 h 30 min" on a triathlon or Residency).
 String weekProgressLine(CrewWeekProgress p) =>
     '${p.showsDone} of ${p.showsPlanned} '
     '${p.showsPlanned == 1 ? 'Show' : 'Shows'} · '
-    '${p.miles.toStringAsFixed(1)} mi';
+    '${switch (p.sport.volume) {
+      TourVolume.miles => '${p.miles.toStringAsFixed(1)} mi',
+      TourVolume.yards => sportDistanceText(Sport.swim, p.miles) ?? '0 yd',
+      TourVolume.time => formatMinutes(p.seconds / 60),
+    }}';

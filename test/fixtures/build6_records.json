@@ -1,0 +1,3430 @@
+{
+  "shows": [
+    {
+      "schemaVersion": 1,
+      "id": "phase1-plain",
+      "date": "2026-11-02T06:30:00.000",
+      "venue": "live",
+      "workoutType": "easy",
+      "distanceMiles": 5.0,
+      "durationSeconds": 2700,
+      "effort": 6,
+      "feel": "good",
+      "notes": "First Show",
+      "gearId": null,
+      "song": null,
+      "studio": null,
+      "live": null,
+      "plannedShowId": null,
+      "healthWorkoutId": null,
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "updatedAt": "2026-11-01T13:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "schemaVersion": 1,
+      "id": "studio-tracks",
+      "date": "2026-11-02T06:30:00.000",
+      "venue": "studio",
+      "workoutType": "intervals",
+      "distanceMiles": 5.0,
+      "durationSeconds": 2700,
+      "effort": 6,
+      "feel": "good",
+      "notes": null,
+      "gearId": null,
+      "song": {
+        "title": "Mr. Brightside",
+        "artist": "The Killers",
+        "note": "mile 3 second wind",
+        "albumArtUrl": "https://example.com/a.jpg",
+        "spotifyUrl": "https://open.spotify.com/track/x",
+        "appleMusicUrl": "https://music.apple.com/x",
+        "previewUrl": "https://example.com/p.m4a",
+        "clipStartSeconds": 30.0,
+        "clipLengthSeconds": 15.0
+      },
+      "studio": {
+        "gymName": "Downtown Y",
+        "treadmillName": "Woodway 4",
+        "savedMixId": "mix1",
+        "tracks": [
+          {
+            "startSeconds": 0,
+            "endSeconds": 600,
+            "speedMph": 6.0,
+            "inclinePercent": 1.0
+          },
+          {
+            "startSeconds": 600,
+            "endSeconds": 900,
+            "speedMph": 8.5,
+            "inclinePercent": 2.0
+          }
+        ],
+        "useTrackTotals": true
+      },
+      "live": null,
+      "plannedShowId": null,
+      "healthWorkoutId": null,
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "updatedAt": "2026-11-01T13:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "schemaVersion": 1,
+      "id": "studio-incline-only",
+      "date": "2026-11-02T06:30:00.000",
+      "venue": "studio",
+      "workoutType": "easy",
+      "distanceMiles": 5.0,
+      "durationSeconds": 2700,
+      "effort": 6,
+      "feel": "good",
+      "notes": null,
+      "gearId": null,
+      "song": null,
+      "studio": {
+        "gymName": null,
+        "treadmillName": null,
+        "savedMixId": null,
+        "tracks": [],
+        "useTrackTotals": false,
+        "inclinePercent": 4.5
+      },
+      "live": null,
+      "plannedShowId": null,
+      "healthWorkoutId": null,
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "updatedAt": "2026-11-01T13:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "schemaVersion": 1,
+      "id": "live-weather",
+      "date": "2026-11-02T06:30:00.000",
+      "venue": "live",
+      "workoutType": "long",
+      "distanceMiles": 18.25,
+      "durationSeconds": 9900,
+      "effort": 6,
+      "feel": "good",
+      "notes": null,
+      "gearId": "gear1",
+      "song": null,
+      "studio": null,
+      "live": {
+        "routeName": "Cherry Creek",
+        "surface": "trail",
+        "elevationGainFt": 820.0,
+        "weather": {
+          "tempF": 41.0,
+          "windMph": 12.0,
+          "conditions": "windy"
+        },
+        "gpxFileId": null
+      },
+      "plannedShowId": "p-12",
+      "healthWorkoutId": null,
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "updatedAt": "2026-11-01T13:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "schemaVersion": 1,
+      "id": "go-live-gps",
+      "date": "2026-11-02T06:30:00.000",
+      "venue": "live",
+      "workoutType": "tempo",
+      "distanceMiles": 0.62,
+      "durationSeconds": 780,
+      "effort": 6,
+      "feel": "good",
+      "notes": null,
+      "gearId": null,
+      "song": null,
+      "studio": null,
+      "live": {
+        "routeName": null,
+        "surface": "road",
+        "elevationGainFt": null,
+        "weather": null,
+        "gpxFileId": null,
+        "gps": {
+          "polyline": "_vpqFnzx_SoA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@oA{@",
+          "seconds": [
+            0,
+            20,
+            40,
+            60,
+            80,
+            100,
+            120,
+            140,
+            160,
+            180,
+            200,
+            220,
+            240,
+            260,
+            280,
+            300,
+            320,
+            340,
+            360,
+            380,
+            400,
+            420,
+            440,
+            460,
+            480,
+            500,
+            520,
+            540,
+            560,
+            580,
+            600,
+            620,
+            640,
+            660,
+            680,
+            700,
+            720,
+            740,
+            760,
+            780
+          ],
+          "altitudeFt": [
+            5249,
+            5251,
+            5253,
+            5254,
+            5256,
+            5258,
+            5259,
+            5261,
+            5262,
+            5264,
+            5266,
+            5267,
+            5269,
+            5271,
+            5272,
+            5274,
+            5276,
+            5277,
+            5279,
+            5281,
+            5282,
+            5284,
+            5285,
+            5287,
+            5289,
+            5290,
+            5292,
+            5294,
+            5295,
+            5297,
+            5299,
+            5300,
+            5302,
+            5303,
+            5305,
+            5307,
+            5308,
+            5310,
+            5312,
+            5313
+          ],
+          "splits": [
+            627
+          ]
+        }
+      },
+      "plannedShowId": null,
+      "healthWorkoutId": null,
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "updatedAt": "2026-11-01T13:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "schemaVersion": 1,
+      "id": "health-import",
+      "date": "2026-11-02T06:30:00.000",
+      "venue": "live",
+      "workoutType": "recovery",
+      "distanceMiles": 5.0,
+      "durationSeconds": 2700,
+      "effort": 6,
+      "feel": "good",
+      "notes": null,
+      "gearId": null,
+      "song": null,
+      "studio": null,
+      "live": null,
+      "plannedShowId": null,
+      "healthWorkoutId": "HK-UUID-1",
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "updatedAt": "2026-11-01T13:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "schemaVersion": 1,
+      "id": "race-private",
+      "date": "2026-11-02T06:30:00.000",
+      "venue": "live",
+      "workoutType": "race",
+      "distanceMiles": 26.2,
+      "durationSeconds": 14400,
+      "effort": 6,
+      "feel": "good",
+      "notes": null,
+      "gearId": null,
+      "song": null,
+      "studio": null,
+      "live": null,
+      "plannedShowId": null,
+      "healthWorkoutId": null,
+      "crewPrivate": true,
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "updatedAt": "2026-11-01T13:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "schemaVersion": 1,
+      "id": "deleted",
+      "date": "2026-11-02T06:30:00.000",
+      "venue": "live",
+      "workoutType": "easy",
+      "distanceMiles": 5.0,
+      "durationSeconds": 2700,
+      "effort": 6,
+      "feel": "good",
+      "notes": null,
+      "gearId": null,
+      "song": null,
+      "studio": null,
+      "live": null,
+      "plannedShowId": null,
+      "healthWorkoutId": null,
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "updatedAt": "2026-11-01T13:00:00.000Z",
+      "deletedAt": "2026-11-03T12:00:00.000Z"
+    }
+  ],
+  "gear": [
+    {
+      "schemaVersion": 1,
+      "id": "gear1",
+      "name": "Pegasus 41",
+      "brand": "Nike",
+      "startingMiles": 42.5,
+      "retired": false,
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "updatedAt": "2026-11-01T12:00:00.000Z",
+      "deletedAt": null
+    },
+    {
+      "schemaVersion": 1,
+      "id": "gear2",
+      "name": "Speedgoat",
+      "brand": null,
+      "startingMiles": 0.0,
+      "retired": true,
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "updatedAt": "2026-11-01T12:00:00.000Z",
+      "deletedAt": null
+    }
+  ],
+  "saved_mixes": [
+    {
+      "schemaVersion": 1,
+      "id": "mix1",
+      "name": "Hill ladder",
+      "gymName": "Downtown Y",
+      "treadmillName": "Woodway 4",
+      "tracks": [
+        {
+          "startSeconds": 0,
+          "endSeconds": 300,
+          "speedMph": 5.5,
+          "inclinePercent": 2.0
+        },
+        {
+          "startSeconds": 300,
+          "endSeconds": 600,
+          "speedMph": 6.0,
+          "inclinePercent": 6.0
+        }
+      ],
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "updatedAt": "2026-11-01T12:00:00.000Z",
+      "deletedAt": null
+    }
+  ],
+  "tours": [
+    {
+      "schemaVersion": 1,
+      "id": "tid94",
+      "name": "Spring 2027 Tour",
+      "setup": {
+        "raceDate": "2027-04-18",
+        "raceDistance": "marathon",
+        "goal": "targetTime",
+        "goalTimeSeconds": 14400,
+        "currentWeeklyMiles": 25.0,
+        "longestRecentRunMiles": 10.0,
+        "recentRace": {
+          "distanceMiles": 13.1,
+          "timeSeconds": 6600
+        },
+        "easyPaceSecondsPerMile": null,
+        "daysPerWeek": 5,
+        "headlinerWeekday": 7,
+        "venuePreference": "mix"
+      },
+      "paces": {
+        "predictedMarathonSeconds": 13761,
+        "marathon": 525.2290076335878,
+        "easySlow": 615.2290076335878,
+        "easyFast": 585.2290076335878,
+        "tempo": 495.7361915876471,
+        "interval": 462.1574167964174,
+        "source": "recentRace",
+        "race": 525.2290076335878,
+        "raceMiles": 26.2
+      },
+      "weeks": [
+        {
+          "number": 1,
+          "startDate": "2026-12-07",
+          "phase": "rehearsals",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid1",
+              "date": "2026-12-08",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid2",
+              "date": "2026-12-09",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid3",
+              "date": "2026-12-10",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid4",
+              "date": "2026-12-12",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid0",
+              "date": "2026-12-13",
+              "workoutType": "long",
+              "distanceMiles": 10.0,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 6002,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "startDate": "2026-12-14",
+          "phase": "rehearsals",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid6",
+              "date": "2026-12-15",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid7",
+              "date": "2026-12-16",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid8",
+              "date": "2026-12-17",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid9",
+              "date": "2026-12-19",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid5",
+              "date": "2026-12-20",
+              "workoutType": "long",
+              "distanceMiles": 11.0,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 6603,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "startDate": "2026-12-21",
+          "phase": "rehearsals",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid11",
+              "date": "2026-12-22",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid12",
+              "date": "2026-12-23",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid13",
+              "date": "2026-12-24",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid14",
+              "date": "2026-12-26",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid10",
+              "date": "2026-12-27",
+              "workoutType": "long",
+              "distanceMiles": 11.5,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 6903,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "startDate": "2026-12-28",
+          "phase": "rehearsals",
+          "isRestStop": true,
+          "shows": [
+            {
+              "id": "tid16",
+              "date": "2026-12-29",
+              "workoutType": "easy",
+              "distanceMiles": 3.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 1801,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid17",
+              "date": "2026-12-30",
+              "workoutType": "easy",
+              "distanceMiles": 3.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 1801,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid18",
+              "date": "2026-12-31",
+              "workoutType": "easy",
+              "distanceMiles": 3.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 1801,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid19",
+              "date": "2027-01-02",
+              "workoutType": "easy",
+              "distanceMiles": 3.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 1801,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid15",
+              "date": "2027-01-03",
+              "workoutType": "long",
+              "distanceMiles": 8.0,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 4802,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "startDate": "2027-01-04",
+          "phase": "rehearsals",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid21",
+              "date": "2027-01-05",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid22",
+              "date": "2027-01-06",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid23",
+              "date": "2027-01-07",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid24",
+              "date": "2027-01-09",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid20",
+              "date": "2027-01-10",
+              "workoutType": "long",
+              "distanceMiles": 12.5,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 7503,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "startDate": "2027-01-11",
+          "phase": "onTheRoad",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid26",
+              "date": "2027-01-12",
+              "workoutType": "tempo",
+              "distanceMiles": 5.5,
+              "venue": "studio",
+              "title": "Tempo",
+              "detail": "1 mi easy, 3.5 mi at tempo, 1 mi easy.",
+              "targetPaceSecondsPerMile": 495.7361915876471,
+              "plannedDurationSeconds": 2925,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 600,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 600,
+                  "endSeconds": 2325,
+                  "speedMph": 7.3,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2325,
+                  "endSeconds": 2925,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid27",
+              "date": "2027-01-13",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid28",
+              "date": "2027-01-14",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid29",
+              "date": "2027-01-16",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid25",
+              "date": "2027-01-17",
+              "workoutType": "long",
+              "distanceMiles": 13.5,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 8103,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 7,
+          "startDate": "2027-01-18",
+          "phase": "onTheRoad",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid31",
+              "date": "2027-01-19",
+              "workoutType": "tempo",
+              "distanceMiles": 5.5,
+              "venue": "studio",
+              "title": "Tempo",
+              "detail": "1 mi easy, 3.5 mi at tempo, 1 mi easy.",
+              "targetPaceSecondsPerMile": 495.7361915876471,
+              "plannedDurationSeconds": 2925,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 600,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 600,
+                  "endSeconds": 2325,
+                  "speedMph": 7.3,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2325,
+                  "endSeconds": 2925,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid32",
+              "date": "2027-01-20",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid33",
+              "date": "2027-01-21",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid34",
+              "date": "2027-01-23",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid30",
+              "date": "2027-01-24",
+              "workoutType": "long",
+              "distanceMiles": 14.0,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 8403,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 8,
+          "startDate": "2027-01-25",
+          "phase": "onTheRoad",
+          "isRestStop": true,
+          "shows": [
+            {
+              "id": "tid36",
+              "date": "2027-01-26",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid37",
+              "date": "2027-01-27",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid38",
+              "date": "2027-01-28",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid39",
+              "date": "2027-01-30",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid35",
+              "date": "2027-01-31",
+              "workoutType": "long",
+              "distanceMiles": 10.0,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 6002,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 9,
+          "startDate": "2027-02-01",
+          "phase": "onTheRoad",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid41",
+              "date": "2027-02-02",
+              "workoutType": "tempo",
+              "distanceMiles": 6.0,
+              "venue": "studio",
+              "title": "Tempo",
+              "detail": "1 mi easy, 4 mi at tempo, 1 mi easy.",
+              "targetPaceSecondsPerMile": 495.7361915876471,
+              "plannedDurationSeconds": 3175,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 600,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 600,
+                  "endSeconds": 2575,
+                  "speedMph": 7.3,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2575,
+                  "endSeconds": 3175,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid42",
+              "date": "2027-02-03",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid43",
+              "date": "2027-02-04",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid44",
+              "date": "2027-02-06",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid40",
+              "date": "2027-02-07",
+              "workoutType": "long",
+              "distanceMiles": 15.0,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 9003,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 10,
+          "startDate": "2027-02-08",
+          "phase": "onTheRoad",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid46",
+              "date": "2027-02-09",
+              "workoutType": "tempo",
+              "distanceMiles": 6.0,
+              "venue": "studio",
+              "title": "Tempo",
+              "detail": "1 mi easy, 4 mi at tempo, 1 mi easy.",
+              "targetPaceSecondsPerMile": 495.7361915876471,
+              "plannedDurationSeconds": 3175,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 600,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 600,
+                  "endSeconds": 2575,
+                  "speedMph": 7.3,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2575,
+                  "endSeconds": 3175,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid47",
+              "date": "2027-02-10",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid48",
+              "date": "2027-02-11",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid49",
+              "date": "2027-02-13",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid45",
+              "date": "2027-02-14",
+              "workoutType": "long",
+              "distanceMiles": 16.0,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 9604,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 11,
+          "startDate": "2027-02-15",
+          "phase": "headlineLeg",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid51",
+              "date": "2027-02-16",
+              "workoutType": "intervals",
+              "distanceMiles": 5.5,
+              "venue": "studio",
+              "title": "Intervals",
+              "detail": "1.5 mi easy, 4 × 800 m at interval pace with 400 m jogs, 1 mi easy.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3040,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 900,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 900,
+                  "endSeconds": 1130,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1130,
+                  "endSeconds": 1285,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1285,
+                  "endSeconds": 1515,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1515,
+                  "endSeconds": 1670,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1670,
+                  "endSeconds": 1900,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1900,
+                  "endSeconds": 2055,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2055,
+                  "endSeconds": 2285,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2285,
+                  "endSeconds": 2440,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2440,
+                  "endSeconds": 3040,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid52",
+              "date": "2027-02-17",
+              "workoutType": "easy",
+              "distanceMiles": 4.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2701,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid53",
+              "date": "2027-02-18",
+              "workoutType": "easy",
+              "distanceMiles": 4.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2701,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid54",
+              "date": "2027-02-20",
+              "workoutType": "easy",
+              "distanceMiles": 4.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2701,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid50",
+              "date": "2027-02-21",
+              "workoutType": "long",
+              "distanceMiles": 16.5,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Easy, then the last 3 mi at Opening Night pace.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 9679,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 12,
+          "startDate": "2027-02-22",
+          "phase": "headlineLeg",
+          "isRestStop": true,
+          "shows": [
+            {
+              "id": "tid56",
+              "date": "2027-02-23",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid57",
+              "date": "2027-02-24",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid58",
+              "date": "2027-02-25",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid59",
+              "date": "2027-02-27",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid55",
+              "date": "2027-02-28",
+              "workoutType": "long",
+              "distanceMiles": 11.5,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 6903,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 13,
+          "startDate": "2027-03-01",
+          "phase": "headlineLeg",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid61",
+              "date": "2027-03-02",
+              "workoutType": "intervals",
+              "distanceMiles": 5.5,
+              "venue": "studio",
+              "title": "Intervals",
+              "detail": "1.5 mi easy, 4 × 800 m at interval pace with 400 m jogs, 1 mi easy.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3040,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 900,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 900,
+                  "endSeconds": 1130,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1130,
+                  "endSeconds": 1285,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1285,
+                  "endSeconds": 1515,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1515,
+                  "endSeconds": 1670,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1670,
+                  "endSeconds": 1900,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1900,
+                  "endSeconds": 2055,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2055,
+                  "endSeconds": 2285,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2285,
+                  "endSeconds": 2440,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2440,
+                  "endSeconds": 3040,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid62",
+              "date": "2027-03-03",
+              "workoutType": "easy",
+              "distanceMiles": 4.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2701,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid63",
+              "date": "2027-03-04",
+              "workoutType": "easy",
+              "distanceMiles": 4.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2701,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid64",
+              "date": "2027-03-06",
+              "workoutType": "easy",
+              "distanceMiles": 4.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2701,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid60",
+              "date": "2027-03-07",
+              "workoutType": "long",
+              "distanceMiles": 17.5,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Easy, then the last 3 mi at Opening Night pace.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 10279,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 14,
+          "startDate": "2027-03-08",
+          "phase": "headlineLeg",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid66",
+              "date": "2027-03-09",
+              "workoutType": "intervals",
+              "distanceMiles": 5.5,
+              "venue": "studio",
+              "title": "Intervals",
+              "detail": "1.5 mi easy, 4 × 800 m at interval pace with 400 m jogs, 1 mi easy.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3040,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 900,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 900,
+                  "endSeconds": 1130,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1130,
+                  "endSeconds": 1285,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1285,
+                  "endSeconds": 1515,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1515,
+                  "endSeconds": 1670,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1670,
+                  "endSeconds": 1900,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1900,
+                  "endSeconds": 2055,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2055,
+                  "endSeconds": 2285,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2285,
+                  "endSeconds": 2440,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2440,
+                  "endSeconds": 3040,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid67",
+              "date": "2027-03-10",
+              "workoutType": "easy",
+              "distanceMiles": 5.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3001,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid68",
+              "date": "2027-03-11",
+              "workoutType": "easy",
+              "distanceMiles": 5.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3001,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid69",
+              "date": "2027-03-13",
+              "workoutType": "easy",
+              "distanceMiles": 5.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3001,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid65",
+              "date": "2027-03-14",
+              "workoutType": "long",
+              "distanceMiles": 18.5,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Easy, then the last 3 mi at Opening Night pace.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 10880,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 15,
+          "startDate": "2027-03-15",
+          "phase": "headlineLeg",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid71",
+              "date": "2027-03-16",
+              "workoutType": "intervals",
+              "distanceMiles": 6.25,
+              "venue": "studio",
+              "title": "Intervals",
+              "detail": "1.5 mi easy, 5 × 800 m at interval pace with 400 m jogs, 1 mi easy.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3425,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 900,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 900,
+                  "endSeconds": 1130,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1130,
+                  "endSeconds": 1285,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1285,
+                  "endSeconds": 1515,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1515,
+                  "endSeconds": 1670,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1670,
+                  "endSeconds": 1900,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1900,
+                  "endSeconds": 2055,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2055,
+                  "endSeconds": 2285,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2285,
+                  "endSeconds": 2440,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2440,
+                  "endSeconds": 2670,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2670,
+                  "endSeconds": 2825,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2825,
+                  "endSeconds": 3425,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid72",
+              "date": "2027-03-17",
+              "workoutType": "easy",
+              "distanceMiles": 5.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3001,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid73",
+              "date": "2027-03-18",
+              "workoutType": "easy",
+              "distanceMiles": 5.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3001,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid74",
+              "date": "2027-03-20",
+              "workoutType": "easy",
+              "distanceMiles": 5.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3001,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid70",
+              "date": "2027-03-21",
+              "workoutType": "long",
+              "distanceMiles": 19.0,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Easy, then the last 3 mi at Opening Night pace.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 11180,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 16,
+          "startDate": "2027-03-22",
+          "phase": "headlineLeg",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid76",
+              "date": "2027-03-23",
+              "workoutType": "intervals",
+              "distanceMiles": 6.25,
+              "venue": "studio",
+              "title": "Intervals",
+              "detail": "1.5 mi easy, 5 × 800 m at interval pace with 400 m jogs, 1 mi easy.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3425,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 900,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 900,
+                  "endSeconds": 1130,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1130,
+                  "endSeconds": 1285,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1285,
+                  "endSeconds": 1515,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1515,
+                  "endSeconds": 1670,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1670,
+                  "endSeconds": 1900,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1900,
+                  "endSeconds": 2055,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2055,
+                  "endSeconds": 2285,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2285,
+                  "endSeconds": 2440,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2440,
+                  "endSeconds": 2670,
+                  "speedMph": 7.8,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2670,
+                  "endSeconds": 2825,
+                  "speedMph": 5.9,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2825,
+                  "endSeconds": 3425,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid77",
+              "date": "2027-03-24",
+              "workoutType": "easy",
+              "distanceMiles": 5.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3301,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid78",
+              "date": "2027-03-25",
+              "workoutType": "easy",
+              "distanceMiles": 5.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3301,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid79",
+              "date": "2027-03-27",
+              "workoutType": "easy",
+              "distanceMiles": 5.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 3301,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid75",
+              "date": "2027-03-28",
+              "workoutType": "long",
+              "distanceMiles": 20.0,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Easy, then the last 3 mi at Opening Night pace.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 11780,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 17,
+          "startDate": "2027-03-29",
+          "phase": "soundcheck",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid81",
+              "date": "2027-03-30",
+              "workoutType": "tempo",
+              "distanceMiles": 5.5,
+              "venue": "studio",
+              "title": "Tempo",
+              "detail": "1 mi easy, 3.5 mi at tempo, 1 mi easy.",
+              "targetPaceSecondsPerMile": 495.7361915876471,
+              "plannedDurationSeconds": 2925,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 600,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 600,
+                  "endSeconds": 2325,
+                  "speedMph": 7.3,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2325,
+                  "endSeconds": 2925,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid82",
+              "date": "2027-03-31",
+              "workoutType": "easy",
+              "distanceMiles": 4.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2701,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid83",
+              "date": "2027-04-01",
+              "workoutType": "easy",
+              "distanceMiles": 4.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2701,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid84",
+              "date": "2027-04-03",
+              "workoutType": "easy",
+              "distanceMiles": 4.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2701,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid80",
+              "date": "2027-04-04",
+              "workoutType": "long",
+              "distanceMiles": 13.0,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 7803,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 18,
+          "startDate": "2027-04-05",
+          "phase": "soundcheck",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid86",
+              "date": "2027-04-06",
+              "workoutType": "tempo",
+              "distanceMiles": 4.0,
+              "venue": "studio",
+              "title": "Tempo",
+              "detail": "1 mi easy, 2 mi at tempo, 1 mi easy.",
+              "targetPaceSecondsPerMile": 495.7361915876471,
+              "plannedDurationSeconds": 2185,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 600,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 600,
+                  "endSeconds": 1585,
+                  "speedMph": 7.3,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1585,
+                  "endSeconds": 2185,
+                  "speedMph": 6.0,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid87",
+              "date": "2027-04-07",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid88",
+              "date": "2027-04-08",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid89",
+              "date": "2027-04-10",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2101,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid85",
+              "date": "2027-04-11",
+              "workoutType": "long",
+              "distanceMiles": 9.0,
+              "venue": "live",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 5402,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 19,
+          "startDate": "2027-04-12",
+          "phase": "soundcheck",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid90",
+              "date": "2027-04-12",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Easy, with a few minutes at Opening Night pace.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 2401,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid91",
+              "date": "2027-04-14",
+              "workoutType": "easy",
+              "distanceMiles": 3.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Easy, with a few minutes at Opening Night pace.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 1801,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid92",
+              "date": "2027-04-16",
+              "workoutType": "easy",
+              "distanceMiles": 2.0,
+              "venue": "live",
+              "title": "Easy",
+              "detail": "Short shakeout with 4 strides. Lay out your race kit.",
+              "targetPaceSecondsPerMile": 600.2290076335878,
+              "plannedDurationSeconds": 1200,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid93",
+              "date": "2027-04-18",
+              "workoutType": "race",
+              "distanceMiles": 26.2,
+              "venue": "live",
+              "title": "Opening Night",
+              "detail": "Start a touch slower than goal pace for the first 3 miles. Enjoy the show.",
+              "targetPaceSecondsPerMile": 525.2290076335878,
+              "plannedDurationSeconds": 13761,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        }
+      ],
+      "warnings": [],
+      "adjustments": [],
+      "dismissed": [],
+      "createdAt": "2026-12-06T20:47:08.000009Z",
+      "updatedAt": "2026-12-06T20:47:08.000009Z",
+      "deletedAt": null
+    },
+    {
+      "schemaVersion": 1,
+      "id": "tid135",
+      "name": "Spring 2027 Half Tour",
+      "setup": {
+        "raceDate": "2027-03-01",
+        "raceDistance": "half",
+        "goal": "finish",
+        "goalTimeSeconds": null,
+        "currentWeeklyMiles": 12.0,
+        "longestRecentRunMiles": 5.0,
+        "recentRace": null,
+        "easyPaceSecondsPerMile": 660.0,
+        "daysPerWeek": 4,
+        "headlinerWeekday": 6,
+        "venuePreference": "studio"
+      },
+      "paces": {
+        "predictedMarathonSeconds": 15327,
+        "marathon": 585.0,
+        "easySlow": 675.0,
+        "easyFast": 645.0,
+        "tempo": 552.1509053458228,
+        "interval": 514.7508703756042,
+        "source": "easyPace",
+        "race": 561.1936619360383,
+        "raceMiles": 13.1094
+      },
+      "weeks": [
+        {
+          "number": 1,
+          "startDate": "2026-12-08",
+          "phase": "rehearsals",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid97",
+              "date": "2026-12-09",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2290,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2290,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid95",
+              "date": "2026-12-12",
+              "workoutType": "long",
+              "distanceMiles": 5.0,
+              "venue": "studio",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 3275,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 3275,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid96",
+              "date": "2026-12-14",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2290,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2290,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "startDate": "2026-12-15",
+          "phase": "rehearsals",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid100",
+              "date": "2026-12-16",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2620,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2620,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid98",
+              "date": "2026-12-19",
+              "workoutType": "long",
+              "distanceMiles": 5.5,
+              "venue": "studio",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 3600,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 3600,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid99",
+              "date": "2026-12-21",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2620,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2620,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "startDate": "2026-12-22",
+          "phase": "rehearsals",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid103",
+              "date": "2026-12-23",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2620,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2620,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid101",
+              "date": "2026-12-26",
+              "workoutType": "long",
+              "distanceMiles": 6.5,
+              "venue": "studio",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 4255,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 4255,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid102",
+              "date": "2026-12-28",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2620,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2620,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "startDate": "2026-12-29",
+          "phase": "onTheRoad",
+          "isRestStop": true,
+          "shows": [
+            {
+              "id": "tid106",
+              "date": "2026-12-30",
+              "workoutType": "easy",
+              "distanceMiles": 3.0,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 1965,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 1965,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid104",
+              "date": "2027-01-02",
+              "workoutType": "long",
+              "distanceMiles": 4.5,
+              "venue": "studio",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2945,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2945,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid105",
+              "date": "2027-01-04",
+              "workoutType": "easy",
+              "distanceMiles": 3.0,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 1965,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 1965,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "startDate": "2027-01-05",
+          "phase": "onTheRoad",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid109",
+              "date": "2027-01-06",
+              "workoutType": "easy",
+              "distanceMiles": 5.0,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 3275,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 3275,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid107",
+              "date": "2027-01-09",
+              "workoutType": "long",
+              "distanceMiles": 7.0,
+              "venue": "studio",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 4580,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 4580,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid108",
+              "date": "2027-01-11",
+              "workoutType": "tempo",
+              "distanceMiles": 4.0,
+              "venue": "studio",
+              "title": "Tempo",
+              "detail": "1 mi easy, 2 mi at tempo, 1 mi easy.",
+              "targetPaceSecondsPerMile": 552.1509053458228,
+              "plannedDurationSeconds": 2420,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 655,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 655,
+                  "endSeconds": 1765,
+                  "speedMph": 6.5,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1765,
+                  "endSeconds": 2420,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "startDate": "2027-01-12",
+          "phase": "onTheRoad",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid112",
+              "date": "2027-01-13",
+              "workoutType": "easy",
+              "distanceMiles": 5.5,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 3600,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 3600,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid110",
+              "date": "2027-01-16",
+              "workoutType": "long",
+              "distanceMiles": 8.0,
+              "venue": "studio",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 5235,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 5235,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid111",
+              "date": "2027-01-18",
+              "workoutType": "tempo",
+              "distanceMiles": 4.0,
+              "venue": "studio",
+              "title": "Tempo",
+              "detail": "1 mi easy, 2 mi at tempo, 1 mi easy.",
+              "targetPaceSecondsPerMile": 552.1509053458228,
+              "plannedDurationSeconds": 2420,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 655,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 655,
+                  "endSeconds": 1765,
+                  "speedMph": 6.5,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1765,
+                  "endSeconds": 2420,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 7,
+          "startDate": "2027-01-19",
+          "phase": "onTheRoad",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid115",
+              "date": "2027-01-20",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2290,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2290,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid116",
+              "date": "2027-01-21",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2290,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2290,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid113",
+              "date": "2027-01-23",
+              "workoutType": "long",
+              "distanceMiles": 8.5,
+              "venue": "studio",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 5565,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 5565,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid114",
+              "date": "2027-01-25",
+              "workoutType": "tempo",
+              "distanceMiles": 4.0,
+              "venue": "studio",
+              "title": "Tempo",
+              "detail": "1 mi easy, 2 mi at tempo, 1 mi easy.",
+              "targetPaceSecondsPerMile": 552.1509053458228,
+              "plannedDurationSeconds": 2420,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 655,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 655,
+                  "endSeconds": 1765,
+                  "speedMph": 6.5,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1765,
+                  "endSeconds": 2420,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 8,
+          "startDate": "2027-01-26",
+          "phase": "headlineLeg",
+          "isRestStop": true,
+          "shows": [
+            {
+              "id": "tid119",
+              "date": "2027-01-27",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2620,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2620,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid117",
+              "date": "2027-01-30",
+              "workoutType": "long",
+              "distanceMiles": 6.0,
+              "venue": "studio",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 3925,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 3925,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid118",
+              "date": "2027-02-01",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2620,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2620,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 9,
+          "startDate": "2027-02-02",
+          "phase": "headlineLeg",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid122",
+              "date": "2027-02-03",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2290,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2290,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid123",
+              "date": "2027-02-04",
+              "workoutType": "easy",
+              "distanceMiles": 3.5,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2290,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2290,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid120",
+              "date": "2027-02-06",
+              "workoutType": "long",
+              "distanceMiles": 9.5,
+              "venue": "studio",
+              "title": "Headliner",
+              "detail": "Easy, then the last 2 mi at Opening Night pace.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 6035,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 4910,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 4910,
+                  "endSeconds": 6035,
+                  "speedMph": 6.4,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid121",
+              "date": "2027-02-08",
+              "workoutType": "intervals",
+              "distanceMiles": 4.75,
+              "venue": "studio",
+              "title": "Intervals",
+              "detail": "1.5 mi easy, 3 × 800 m at interval pace with 400 m jogs, 1 mi easy.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2910,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 980,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 980,
+                  "endSeconds": 1235,
+                  "speedMph": 7.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1235,
+                  "endSeconds": 1405,
+                  "speedMph": 5.3,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1405,
+                  "endSeconds": 1660,
+                  "speedMph": 7.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1660,
+                  "endSeconds": 1830,
+                  "speedMph": 5.3,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1830,
+                  "endSeconds": 2085,
+                  "speedMph": 7.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2085,
+                  "endSeconds": 2255,
+                  "speedMph": 5.3,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2255,
+                  "endSeconds": 2910,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 10,
+          "startDate": "2027-02-09",
+          "phase": "headlineLeg",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid126",
+              "date": "2027-02-10",
+              "workoutType": "easy",
+              "distanceMiles": 4.5,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2945,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2945,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid127",
+              "date": "2027-02-11",
+              "workoutType": "easy",
+              "distanceMiles": 4.5,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2945,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2945,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid124",
+              "date": "2027-02-13",
+              "workoutType": "long",
+              "distanceMiles": 10.0,
+              "venue": "studio",
+              "title": "Headliner",
+              "detail": "Easy, then the last 2 mi at Opening Night pace.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 6360,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 5235,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 5235,
+                  "endSeconds": 6360,
+                  "speedMph": 6.4,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid125",
+              "date": "2027-02-15",
+              "workoutType": "intervals",
+              "distanceMiles": 4.75,
+              "venue": "studio",
+              "title": "Intervals",
+              "detail": "1.5 mi easy, 3 × 800 m at interval pace with 400 m jogs, 1 mi easy.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2910,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 980,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 980,
+                  "endSeconds": 1235,
+                  "speedMph": 7.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1235,
+                  "endSeconds": 1405,
+                  "speedMph": 5.3,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1405,
+                  "endSeconds": 1660,
+                  "speedMph": 7.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1660,
+                  "endSeconds": 1830,
+                  "speedMph": 5.3,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1830,
+                  "endSeconds": 2085,
+                  "speedMph": 7.0,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2085,
+                  "endSeconds": 2255,
+                  "speedMph": 5.3,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 2255,
+                  "endSeconds": 2910,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 11,
+          "startDate": "2027-02-16",
+          "phase": "soundcheck",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid130",
+              "date": "2027-02-17",
+              "workoutType": "easy",
+              "distanceMiles": 4.5,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Conversational effort.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2945,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2945,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid128",
+              "date": "2027-02-20",
+              "workoutType": "long",
+              "distanceMiles": 4.5,
+              "venue": "studio",
+              "title": "Headliner",
+              "detail": "Steady and easy the whole way. Practice your fueling.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2945,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2945,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid129",
+              "date": "2027-02-22",
+              "workoutType": "tempo",
+              "distanceMiles": 4.0,
+              "venue": "studio",
+              "title": "Tempo",
+              "detail": "1 mi easy, 2 mi at tempo, 1 mi easy.",
+              "targetPaceSecondsPerMile": 552.1509053458228,
+              "plannedDurationSeconds": 2420,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 655,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 655,
+                  "endSeconds": 1765,
+                  "speedMph": 6.5,
+                  "inclinePercent": 1.0
+                },
+                {
+                  "startSeconds": 1765,
+                  "endSeconds": 2420,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        },
+        {
+          "number": 12,
+          "startDate": "2027-02-23",
+          "phase": "soundcheck",
+          "isRestStop": false,
+          "shows": [
+            {
+              "id": "tid131",
+              "date": "2027-02-23",
+              "workoutType": "easy",
+              "distanceMiles": 4.0,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Easy, with a few minutes at Opening Night pace.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 2620,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 2620,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid132",
+              "date": "2027-02-25",
+              "workoutType": "easy",
+              "distanceMiles": 3.0,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Easy, with a few minutes at Opening Night pace.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 1965,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 1965,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid133",
+              "date": "2027-02-27",
+              "workoutType": "easy",
+              "distanceMiles": 2.0,
+              "venue": "studio",
+              "title": "Easy",
+              "detail": "Short shakeout with 4 strides. Lay out your race kit.",
+              "targetPaceSecondsPerMile": 660.0,
+              "plannedDurationSeconds": 1310,
+              "tracks": [
+                {
+                  "startSeconds": 0,
+                  "endSeconds": 1310,
+                  "speedMph": 5.5,
+                  "inclinePercent": 1.0
+                }
+              ],
+              "rescheduledFrom": null,
+              "skipped": false
+            },
+            {
+              "id": "tid134",
+              "date": "2027-03-01",
+              "workoutType": "race",
+              "distanceMiles": 13.1094,
+              "venue": "live",
+              "title": "Opening Night",
+              "detail": "Start a touch slower than goal pace for the first 3 miles. Enjoy the show.",
+              "targetPaceSecondsPerMile": 561.1936619360383,
+              "plannedDurationSeconds": 7357,
+              "tracks": [],
+              "rescheduledFrom": null,
+              "skipped": false
+            }
+          ]
+        }
+      ],
+      "warnings": [
+        "Lower peak mileage: Keeping increases to 10% a week, mileage tops out near 23 mi a week."
+      ],
+      "adjustments": [],
+      "dismissed": [],
+      "createdAt": "2026-12-06T20:47:08.001285Z",
+      "updatedAt": "2026-12-06T20:47:08.001285Z",
+      "deletedAt": null
+    }
+  ]
+}

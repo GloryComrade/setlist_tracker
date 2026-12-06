@@ -3,13 +3,68 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/gps/live_recorder.dart';
+import '../../data/settings/your_genres.dart';
 import '../../logic/gps_math.dart';
 import '../../logic/show_math.dart';
 import '../../logic/spoken.dart';
 import '../../models/enums.dart';
+import '../../models/sport.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/genre_chips.dart';
 import '../widgets/stage_widgets.dart';
 import 'route_poster.dart';
+
+/// The Genre picked on On Stage before going Live. Null: the first of
+/// [goLiveGenresProvider] (the last one logged).
+final goLiveSportProvider = NotifierProvider<GoLiveSport, Sport?>(
+  GoLiveSport.new,
+);
+
+class GoLiveSport extends Notifier<Sport?> {
+  @override
+  Sport? build() => null;
+  void set(Sport s) => state = s;
+}
+
+/// Your Genres that can go Live (GPS), last used first. Runs when none.
+final goLiveGenresProvider = Provider<List<Sport>>((ref) {
+  final live = [
+    for (final s in ref.watch(yourGenresProvider))
+      if (s.canGoLive) s,
+  ];
+  return live.isEmpty ? const [Sport.run] : live;
+});
+
+/// "Pace now" in the Genre's style: min/mi on foot, mph on a bike, the
+/// split per 500 m on the water. [secondsPerMile] is what GPS gives.
+({String label, String value, String spoken}) livePace(
+  Sport sport,
+  double? secondsPerMile,
+) {
+  final p = secondsPerMile;
+  final ok = p != null && p.isFinite && p > 0;
+  switch (sport.pace) {
+    case PaceStyle.mph:
+      final mph = ok ? 3600 / p : null;
+      return (
+        label: 'mph now',
+        value: mph == null ? '–' : mph.toStringAsFixed(1),
+        spoken: mph == null
+            ? 'not yet'
+            : '${mph.toStringAsFixed(1)} miles per hour',
+      );
+    case PaceStyle.per500Meters:
+      if (!ok) return (label: 'Split now', value: '–', spoken: 'not yet');
+      final split = p * 500 / kMetersPerMile;
+      return (
+        label: 'Split now',
+        value: '${formatPace(split, withUnit: false)} /500 m',
+        spoken: spokenSportPace(sport, 1, p.round()) ?? 'not yet',
+      );
+    default:
+      return (label: 'Pace now', value: formatPace(p), spoken: spokenPace(p));
+  }
+}
 
 /// On Stage: recording a Live Show with GPS (iPhone only).
 ///
@@ -91,6 +146,14 @@ class OnStageScreen extends ConsumerWidget {
     final current = rec?.currentPaceAt(now);
     final average = rec?.averagePaceAt(now);
     final splits = rec?.splits ?? const <int>[];
+    // Before going Live the runner picks the Genre; after, it's the
+    // recording's.
+    final genres = ref.watch(goLiveGenresProvider);
+    final picked = ref.watch(goLiveSportProvider);
+    final sport =
+        rec?.sport ??
+        (picked != null && genres.contains(picked) ? picked : genres.first);
+    final choosing = rec == null && st.phase == RecorderPhase.ready;
 
     return Scaffold(
       appBar: AppBar(
@@ -113,8 +176,18 @@ class OnStageScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (choosing && genres.length > 1) ...[
+                        GenreChips(
+                          genres: genres,
+                          selected: sport,
+                          onSelected: (s) =>
+                              ref.read(goLiveSportProvider.notifier).set(s),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       _Poster(
                         phase: st.phase,
+                        sport: sport,
                         moving: moving,
                         miles: miles,
                         currentPace: current,
@@ -134,10 +207,19 @@ class OnStageScreen extends ConsumerWidget {
                           spacing: 28,
                           runSpacing: 16,
                           children: [
-                            StatTile(
-                              label: 'Average pace',
-                              value: formatPace(average),
-                            ),
+                            if (sport.pace == PaceStyle.perMile)
+                              StatTile(
+                                label: 'Average pace',
+                                value: formatPace(average),
+                              )
+                            else
+                              StatTile(
+                                label: sport.pace == PaceStyle.mph
+                                    ? 'Average speed'
+                                    : 'Average split',
+                                value: livePace(sport, average).value,
+                                spokenValue: livePace(sport, average).spoken,
+                              ),
                             StatTile(
                               label: 'Elevation gain',
                               value:
@@ -168,7 +250,8 @@ class OnStageScreen extends ConsumerWidget {
           ? null
           : _Controls(
               phase: st.phase,
-              onStart: () => ref.read(liveRecorderProvider.notifier).start(),
+              onStart: () =>
+                  ref.read(liveRecorderProvider.notifier).start(sport: sport),
               onPause: () => ref.read(liveRecorderProvider.notifier).pause(),
               onResume: () => ref.read(liveRecorderProvider.notifier).resume(),
               onEnd: () => _end(context, ref),
@@ -201,12 +284,14 @@ class OnStageScreen extends ConsumerWidget {
 class _Poster extends StatelessWidget {
   const _Poster({
     required this.phase,
+    required this.sport,
     required this.moving,
     required this.miles,
     required this.currentPace,
   });
 
   final RecorderPhase phase;
+  final Sport sport;
   final int moving;
   final double miles;
   final double? currentPace;
@@ -222,6 +307,7 @@ class _Poster extends StatelessWidget {
   Widget build(BuildContext context) {
     final display = Theme.of(context).textTheme.displayLarge;
     final mph = currentPace == null ? null : mphFromPace(currentPace!);
+    final pace = livePace(sport, currentPace);
     return PosterSurface(
       mark: markFor(Venue.live),
       child: Column(
@@ -233,7 +319,10 @@ class _Poster extends StatelessWidget {
               const SizedBox(width: 10),
               Flexible(
                 child: Text(
-                  _status.toUpperCase(),
+                  // "LIVE NOW", or "RIDE · LIVE NOW" for other Genres.
+                  sport == Sport.run
+                      ? _status.toUpperCase()
+                      : '${sport.label} · $_status'.toUpperCase(),
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
@@ -273,17 +362,19 @@ class _Poster extends StatelessWidget {
                 spoken: spokenMiles(double.parse(miles.toStringAsFixed(2))),
               ),
               _PosterStat(
-                label: 'Pace now',
-                value: formatPace(currentPace),
-                spoken: spokenPace(currentPace),
+                label: pace.label,
+                value: pace.value,
+                spoken: pace.spoken,
               ),
-              _PosterStat(
-                label: 'mph',
-                value: mph == null ? '–' : mph.toStringAsFixed(1),
-                spoken: mph == null
-                    ? 'not yet'
-                    : '${mph.toStringAsFixed(1)} miles per hour',
-              ),
+              // On foot, the same pace in mph (what a treadmill shows).
+              if (sport.pace == PaceStyle.perMile)
+                _PosterStat(
+                  label: 'mph',
+                  value: mph == null ? '–' : mph.toStringAsFixed(1),
+                  spoken: mph == null
+                      ? 'not yet'
+                      : '${mph.toStringAsFixed(1)} miles per hour',
+                ),
             ],
           ),
         ],

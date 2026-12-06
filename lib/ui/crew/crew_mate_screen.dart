@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/crew/crew_controller.dart';
 import '../../data/crew/crew_service.dart';
+import '../../logic/genre_stats.dart';
 import '../../logic/gold_records.dart';
 import '../../models/crew.dart';
 import '../../models/show.dart';
@@ -195,7 +196,23 @@ class _Poster extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final miles = shows.fold<double>(0, (t, s) => t + s.distanceMiles);
+    // One Genre totals in its own unit (miles, as always, for a runner);
+    // a mix of Genres totals hours, so a long ride doesn't swamp a run.
+    final genres = chartGenres(shows);
+    final scale = genres.length == 1
+        ? ChartScale.forGenre(genres.single)
+        : genres.isEmpty
+        ? ChartScale.miles
+        : ChartScale.hours;
+    final total = shows.fold<double>(0, (t, s) => t + scale.amount(s));
+    final totalText = scale == ChartScale.miles
+        ? '${total.toStringAsFixed(1)} mi'
+        : scale.full(total);
+    final totalSpoken = switch (scale) {
+      ChartScale.miles => '${total.toStringAsFixed(1)} miles',
+      ChartScale.yards => '${scale.short(total)} yards',
+      ChartScale.hours => '${scale.short(total)} hours',
+    };
     final white = theme.textTheme.headlineSmall?.copyWith(
       color: Colors.white,
       fontFeatures: StageFonts.tabular,
@@ -261,13 +278,13 @@ class _Poster extends StatelessWidget {
               ),
               Semantics(
                 container: true,
-                label: '${miles.toStringAsFixed(1)} miles',
+                label: totalSpoken,
                 child: ExcludeSemantics(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('MILES', style: label),
-                      Text('${miles.toStringAsFixed(1)} mi', style: white),
+                      Text(scale.title.toUpperCase(), style: label),
+                      Text(totalText, style: white),
                     ],
                   ),
                 ),

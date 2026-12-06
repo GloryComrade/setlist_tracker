@@ -6,12 +6,14 @@
 library;
 
 import '../../models/gps_track.dart';
+import '../../models/sport.dart';
 
 import 'health_source_stub.dart'
     if (dart.library.io) 'health_source_apple.dart'
     as platform;
 
-/// One running workout from Apple Health, in the app's units.
+/// One workout from Apple Health (any Genre), in the app's units. Named
+/// HealthRun from when only runs were read.
 class HealthRun {
   const HealthRun({
     required this.uuid,
@@ -24,7 +26,15 @@ class HealthRun {
     this.tempF,
     this.sourceName,
     this.route = const [],
+    this.sport = Sport.run,
+    this.sportName,
   });
+
+  /// The Genre Health's workout type maps to (healthSport).
+  final Sport sport;
+
+  /// For [Sport.other]: Health's name for it, e.g. "Elliptical".
+  final String? sportName;
 
   /// HealthKit's id for the workout. Saved on the Show to stop repeats.
   final String uuid;
@@ -60,6 +70,8 @@ class HealthRun {
     tempF: tempF,
     sourceName: sourceName,
     route: fixes,
+    sport: sport,
+    sportName: sportName,
   );
 }
 
@@ -90,7 +102,7 @@ List<GpsPoint>? matchRoute(
   return best;
 }
 
-/// A Show to save to Health as a running workout.
+/// A Show to save to Health as a workout of its Genre.
 class HealthRunToSave {
   const HealthRunToSave({
     required this.start,
@@ -98,7 +110,10 @@ class HealthRunToSave {
     required this.distanceMiles,
     required this.indoor,
     this.route = const [],
+    this.sport = Sport.run,
   });
+
+  final Sport sport;
 
   final DateTime start;
   final DateTime end;
@@ -138,7 +153,7 @@ abstract class HealthSource {
   /// just looks like no workouts.
   Future<bool> requestAccess();
 
-  /// Running workouts that started between [from] and [to], each with its
+  /// Workouts of every Genre that started between [from] and [to], each with its
   /// GPS route when Health has one.
   /// Throws [HealthAccessDenied] when Health refuses the read.
   Future<List<HealthRun>> fetchRuns(DateTime from, DateTime to);

@@ -14,6 +14,7 @@ import 'package:sembast/sembast.dart';
 
 import '../../logic/gps_math.dart';
 import '../../models/gps_track.dart';
+import '../../models/sport.dart';
 import '../providers.dart';
 import 'location_source.dart';
 
@@ -187,8 +188,9 @@ class LiveRecorderController extends Notifier<RecorderState> {
     }
   }
 
-  /// Asks for location, then starts the clock and the GPS.
-  Future<void> start() async {
+  /// Asks for location, then starts the clock and the GPS. [sport] is the
+  /// Genre the finished Show is booked as.
+  Future<void> start({Sport sport = Sport.run}) async {
     if (state.live || state.phase == RecorderPhase.starting) return;
     state = state.copyWith(phase: RecorderPhase.starting);
     final access = await _location.requestAccess();
@@ -201,7 +203,7 @@ class LiveRecorderController extends Notifier<RecorderState> {
       return;
     }
     final now = clock();
-    final rec = LiveRecording.start(now);
+    final rec = LiveRecording.start(now, sport: sport);
     state = RecorderState(
       phase: RecorderPhase.recording,
       recording: rec,

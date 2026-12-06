@@ -6,9 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/gps/live_recorder.dart';
 import '../../data/providers.dart';
 import '../../logic/show_math.dart';
+import '../../logic/sport_format.dart';
 import '../../models/enums.dart';
 import '../../models/show.dart';
+import '../../models/sport.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/sport_glyph.dart';
 import '../widgets/stage_widgets.dart';
 import '../../data/sync/sync_controller.dart';
 import 'pass_nudge.dart';
@@ -26,6 +29,52 @@ class SetlistFilterNotifier extends Notifier<SetlistFilter> {
   @override
   SetlistFilter build() => SetlistFilter.all;
   void set(SetlistFilter f) => state = f;
+}
+
+/// Which Genre the Setlist is showing. Null: every Genre.
+final setlistGenreProvider = NotifierProvider<SetlistGenreNotifier, Sport?>(
+  SetlistGenreNotifier.new,
+);
+
+class SetlistGenreNotifier extends Notifier<Sport?> {
+  @override
+  Sport? build() => null;
+  void set(Sport? s) => state = s;
+}
+
+/// The Genres on the Setlist, in the app's order.
+List<Sport> setlistGenres(List<Show> shows) {
+  final have = {for (final s in shows) s.sport};
+  return [
+    for (final s in Sport.values)
+      if (have.contains(s)) s,
+  ];
+}
+
+/// A week's (or the header's) total: miles for Runs exactly as before;
+/// one Genre in its own unit ("3,200 yd"); time when there's no distance
+/// to add up or the Genres are mixed.
+String weekTotalText(List<Show> shows) {
+  final miles = shows.fold<double>(0, (sum, s) => sum + s.distanceMiles);
+  final sports = {for (final s in shows) s.sport};
+  if (sports.isEmpty || (sports.length == 1 && sports.first == Sport.run)) {
+    return formatMiles(miles);
+  }
+  final seconds = shows.fold<int>(0, (sum, s) => sum + s.durationSeconds);
+  if (sports.length == 1) {
+    return sportDistanceText(sports.first, miles) ?? hoursText(seconds);
+  }
+  return hoursText(seconds);
+}
+
+/// Time on stage as words, so it never reads as a pace: "3 hr 34 min",
+/// "45 min", "2 hr".
+String hoursText(int seconds) {
+  final minutes = (seconds / 60).round();
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  if (h == 0) return '$m min';
+  return m == 0 ? '$h hr' : '$h hr $m min';
 }
 
 /// The Setlist's main action. It lives on the tab shell's Scaffold (not the
@@ -98,6 +147,7 @@ class SetlistScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final showsAsync = ref.watch(showsProvider);
     final filter = ref.watch(setlistFilterProvider);
+    final genreFilter = ref.watch(setlistGenreProvider);
     final signedIn = ref.watch(
       syncControllerProvider.select((s) => s.signedIn),
     );
@@ -111,12 +161,21 @@ class SetlistScreen extends ConsumerWidget {
           error: (e, _) =>
               Center(child: Text('Could not load the Setlist: $e')),
           data: (shows) {
+            final genres = setlistGenres(shows);
+            // The Genre filter only shows with more than one Genre; a Genre
+            // that's gone from the Setlist stops filtering.
+            final genre = genres.length > 1 && genres.contains(genreFilter)
+                ? genreFilter
+                : null;
+            final byGenre = genre == null
+                ? shows
+                : shows.where((s) => s.sport == genre).toList();
             final visible = switch (filter) {
-              SetlistFilter.all => shows,
+              SetlistFilter.all => byGenre,
               SetlistFilter.studio =>
-                shows.where((s) => s.venue == Venue.studio).toList(),
+                byGenre.where((s) => s.venue == Venue.studio).toList(),
               SetlistFilter.live =>
-                shows.where((s) => s.venue == Venue.live).toList(),
+                byGenre.where((s) => s.venue == Venue.live).toList(),
             };
             final list = CustomScrollView(
               // Lets pull to refresh work even when the list is short.
@@ -134,6 +193,10 @@ class SetlistScreen extends ConsumerWidget {
                       value: filter,
                       onChanged: (f) =>
                           ref.read(setlistFilterProvider.notifier).set(f),
+                      genres: genres,
+                      genre: genre,
+                      onGenre: (g) =>
+                          ref.read(setlistGenreProvider.notifier).set(g),
                     ),
                   ),
                 ),
@@ -143,7 +206,7 @@ class SetlistScreen extends ConsumerWidget {
                     child: _EmptyState(filtered: shows.isNotEmpty),
                   )
                 else
-                  ..._weekSlivers(visible),
+                  ..._weekSlivers(visible, genreMark: genres.length > 1),
                 const SliverToBoxAdapter(child: SizedBox(height: 96)),
               ],
             );
@@ -164,7 +227,7 @@ class SetlistScreen extends ConsumerWidget {
     );
   }
 
-  List<Widget> _weekSlivers(List<Show> shows) {
+  List<Widget> _weekSlivers(List<Show> shows, {required bool genreMark}) {
     final weeks = <DateTime, List<Show>>{};
     for (final s in shows) {
       weeks.putIfAbsent(weekStart(s.date), () => []).add(s);
@@ -188,12 +251,7 @@ class SetlistScreen extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  formatMiles(
-                    entry.value.fold<double>(
-                      0,
-                      (sum, s) => sum + s.distanceMiles,
-                    ),
-                  ),
+                  weekTotalText(entry.value),
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     color: StageColors.amber,
@@ -208,7 +266,8 @@ class SetlistScreen extends ConsumerWidget {
           sliver: SliverList.separated(
             itemCount: entry.value.length,
             separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, i) => ShowCard(show: entry.value[i]),
+            itemBuilder: (context, i) =>
+                ShowCard(show: entry.value[i], genreMark: genreMark),
           ),
         ),
       ],
@@ -224,7 +283,6 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final thisWeek = weekStart(DateTime.now());
     final weekShows = shows.where((s) => !s.date.isBefore(thisWeek)).toList();
-    final miles = weekShows.fold<double>(0, (sum, s) => sum + s.distanceMiles);
     final n = weekShows.length;
     return PosterHeader(
       title: 'THE SETLIST',
@@ -236,7 +294,11 @@ class _Header extends StatelessWidget {
               child: Text(
                 shows.isEmpty
                     ? 'Every run is a Show. Book your first one.'
-                    : '${formatMiles(miles)} this week across $n '
+                    : weekShows.any((s) => s.sport != Sport.run)
+                    // Mixed Genres: the count first, then the time.
+                    ? '$n ${n == 1 ? 'Show' : 'Shows'} this week · '
+                          '${weekTotalText(weekShows)}'
+                    : '${weekTotalText(weekShows)} this week across $n '
                           '${n == 1 ? 'Show' : 'Shows'}',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.92),
@@ -260,9 +322,21 @@ class _Header extends StatelessWidget {
 }
 
 class _FilterChips extends StatelessWidget {
-  const _FilterChips({required this.value, required this.onChanged});
+  const _FilterChips({
+    required this.value,
+    required this.onChanged,
+    required this.genres,
+    required this.genre,
+    required this.onGenre,
+  });
   final SetlistFilter value;
   final ValueChanged<SetlistFilter> onChanged;
+
+  /// The Genres on the Setlist. With more than one, a Genre filter leads
+  /// the row.
+  final List<Sport> genres;
+  final Sport? genre;
+  final ValueChanged<Sport?> onGenre;
 
   @override
   Widget build(BuildContext context) {
@@ -276,6 +350,15 @@ class _FilterChips extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
+          if (genres.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _GenreFilter(
+                genres: genres,
+                value: genre,
+                onChanged: onGenre,
+              ),
+            ),
           for (final f in SetlistFilter.values)
             Padding(
               padding: const EdgeInsets.only(right: 8),
@@ -287,6 +370,65 @@ class _FilterChips extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// "All Genres ▾": a chip that opens a menu of the Setlist's Genres. Amber
+/// while it filters, like the other chips.
+class _GenreFilter extends StatelessWidget {
+  const _GenreFilter({
+    required this.genres,
+    required this.value,
+    required this.onChanged,
+  });
+  final List<Sport> genres;
+  final Sport? value;
+  final ValueChanged<Sport?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final picked = value;
+    final fg = picked == null ? StageColors.text : StageColors.goldInk;
+    return MenuAnchor(
+      menuChildren: [
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.queue_music, size: 18),
+          trailingIcon: picked == null
+              ? const Icon(Icons.check, size: 18, color: StageColors.amber)
+              : null,
+          onPressed: () => onChanged(null),
+          child: const Text('All Genres'),
+        ),
+        for (final g in genres)
+          MenuItemButton(
+            leadingIcon: SportGlyph(g, size: 18),
+            trailingIcon: picked == g
+                ? const Icon(Icons.check, size: 18, color: StageColors.amber)
+                : null,
+            onPressed: () => onChanged(g),
+            child: Text(g.plural),
+          ),
+      ],
+      builder: (context, menu, _) => ChoiceChip(
+        avatar: Icon(
+          picked == null ? Icons.queue_music : sportIcon(picked),
+          size: 18,
+          color: picked == null ? StageColors.textMuted : fg,
+        ),
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(picked == null ? 'All Genres' : picked.plural),
+            const SizedBox(width: 2),
+            Icon(Icons.arrow_drop_down, size: 18, color: fg),
+          ],
+        ),
+        tooltip: 'Genre',
+        selected: picked != null,
+        showCheckmark: false,
+        onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),
       ),
     );
   }

@@ -4,9 +4,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/crew/crew_controller.dart';
+import '../../logic/genre_tour_builder.dart' show formatMinutes;
 import '../../logic/show_math.dart';
+import '../../logic/sport_format.dart';
 import '../../logic/spoken.dart';
 import '../../models/crew.dart';
+import '../../models/sport.dart';
+import '../../models/tour.dart';
 import '../../theme/app_theme.dart';
 import '../crew/crew_widgets.dart';
 import 'tour_widgets.dart';
@@ -58,15 +62,29 @@ class FeaturingStrips extends ConsumerWidget {
       : CrewWeekProgress.of(tour, shows, today);
   if (progress != null && progress.showsDone > 0) {
     final n = progress.showsPlanned;
+    final (amount, spokenAmount) = switch (progress.sport.volume) {
+      TourVolume.miles => (
+        '${progress.miles.toStringAsFixed(1)} mi',
+        spokenMiles(progress.miles),
+      ),
+      TourVolume.yards => () {
+        final yd = sportDistanceText(Sport.swim, progress.miles) ?? '0 yd';
+        return (yd, yd.replaceAll(' yd', ' yards'));
+      }(),
+      TourVolume.time => (
+        formatMinutes(progress.seconds / 60),
+        spokenDuration(progress.seconds),
+      ),
+    };
     return (
       text:
           'Week ${progress.week.number} · ${progress.showsDone} of $n '
           '${n == 1 ? 'Show' : 'Shows'} · '
-          '${progress.miles.toStringAsFixed(1)} mi so far',
+          '$amount so far',
       spoken:
           'Week ${progress.week.number}: ${progress.showsDone} of $n '
           '${n == 1 ? 'Show' : 'Shows'}, '
-          '${spokenMiles(progress.miles)} so far.',
+          '$spokenAmount so far.',
     );
   }
   if (progress != null) {
@@ -76,6 +94,20 @@ class FeaturingStrips extends ConsumerWidget {
     return (text: 'No Shows yet', spoken: 'No Shows yet.');
   }
   final latest = shows.reduce((a, b) => b.date.isAfter(a.date) ? b : a);
+  if (latest.sport != Sport.run) {
+    final amount = showHeadlineAmount(latest);
+    final pace = showPaceText(latest);
+    return (
+      text: [
+        '${DateFormat('EEE').format(latest.date)} · $amount '
+            '${latest.sportLabel}',
+        ?pace,
+      ].join(', '),
+      spoken:
+          'Latest Show: ${DateFormat('EEEE').format(latest.date)}, $amount '
+          '${latest.sportLabel}${pace == null ? '' : ', $pace'}.',
+    );
+  }
   final workout = latest.workoutType.label;
   final pace = latest.paceSecondsPerMile;
   return (
@@ -127,7 +159,12 @@ class FeaturingStrip extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const CrewLabel('Featuring'),
+                      CrewLabel(
+                        // A running Tour reads as it always has.
+                        mate.tour == null || mate.tour!.sport.isRun
+                            ? 'Featuring'
+                            : 'Featuring · ${mate.tour!.raceLabel}',
+                      ),
                       Text(
                         mate.stageName,
                         style: const TextStyle(

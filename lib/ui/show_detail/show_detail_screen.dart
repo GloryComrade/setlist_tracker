@@ -7,16 +7,20 @@ import '../../data/providers.dart';
 import '../../data/settings/app_settings.dart';
 import '../../logic/show_math.dart';
 import '../../logic/spoken.dart';
+import '../../logic/sport_format.dart';
 import '../../logic/spotify_links.dart';
 import '../../models/enums.dart';
 import '../../models/gear.dart';
 import '../../models/show.dart';
+import '../../models/sport.dart';
 import '../../models/venue_details.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/stage_art.dart';
 import '../widgets/album_art.dart';
 import '../widgets/clip_player.dart';
+import '../widgets/genre_chips.dart';
 import '../widgets/open_link.dart';
+import '../widgets/sport_glyph.dart';
 import '../widgets/stage_widgets.dart';
 import '../live_show/route_poster.dart';
 import '../widgets/track_editor.dart';
@@ -106,13 +110,15 @@ class ShowDetailScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       _SongCard(show: show),
                     ],
-                    if (show.venue == Venue.studio && show.studio != null) ...[
+                    if (show.venue == Venue.studio &&
+                        show.studio != null &&
+                        _StudioSection.hasAny(show)) ...[
                       const SizedBox(height: 12),
-                      _StudioSection(details: show.studio!),
+                      _StudioSection(details: show.studio!, sport: show.sport),
                     ],
                     if (show.venue == Venue.live && show.live != null) ...[
                       const SizedBox(height: 12),
-                      _LiveSection(details: show.live!),
+                      _LiveSection(details: show.live!, sport: show.sport),
                       if (show.live!.gps != null &&
                           !show.live!.gps!.isEmpty) ...[
                         const SizedBox(height: 12),
@@ -171,19 +177,54 @@ class _Poster extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final run = show.sport == Sport.run;
+    final distance = showDistanceText(show);
+    // Runs read as they always have. Other Genres lead with their own
+    // distance (yards for a swim), or the time when there's no distance.
+    final String title;
+    final String spokenTitle;
+    final List<String> line;
+    final List<String> spokenLine;
+    if (run) {
+      title = formatMiles(show.distanceMiles);
+      spokenTitle = spokenMiles(show.distanceMiles);
+      line = [
+        formatPace(show.paceSecondsPerMile),
+        formatDuration(show.durationSeconds),
+      ];
+      spokenLine = [
+        spokenPace(show.paceSecondsPerMile),
+        spokenDuration(show.durationSeconds),
+      ];
+    } else if (distance == null) {
+      title = formatDuration(show.durationSeconds);
+      spokenTitle = spokenDuration(show.durationSeconds);
+      line = [show.sportLabel];
+      spokenLine = [show.sportLabel];
+    } else {
+      title = distance;
+      spokenTitle = spokenSportDistance(show.sport, show.distanceMiles)!;
+      final pace = showPaceText(show);
+      line = [?pace, formatDuration(show.durationSeconds)];
+      spokenLine = [
+        ?spokenSportPace(show.sport, show.distanceMiles, show.durationSeconds),
+        spokenDuration(show.durationSeconds),
+      ];
+    }
+    // The studio print is a treadmill: only runs and walks get it.
+    final print = show.venue == Venue.live || show.sport.hasIncline
+        ? StageArt.printFor(show.venue)
+        : null;
     return PosterHeader(
-      title: formatMiles(show.distanceMiles),
-      semanticsTitle: spokenMiles(show.distanceMiles),
+      title: title,
+      semanticsTitle: spokenTitle,
       mark: markFor(show.venue),
       titleColor: StageColors.amber,
-      venuePrint: StageArt.printFor(show.venue),
+      venuePrint: print,
       children: [
         Text(
-          '${formatPace(show.paceSecondsPerMile)}  ·  '
-          '${formatDuration(show.durationSeconds)}',
-          semanticsLabel:
-              '${spokenPace(show.paceSecondsPerMile)}, '
-              '${spokenDuration(show.durationSeconds)}',
+          line.join('  ·  '),
+          semanticsLabel: spokenLine.join(', '),
           style: theme.textTheme.headlineMedium?.copyWith(
             color: Colors.white,
             fontFeatures: StageFonts.tabular,
@@ -198,16 +239,98 @@ class _Poster extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Row(children: [VenueBadge(show.venue)]),
+        if (run)
+          Row(children: [VenueBadge(show.venue)])
+        else
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              VenueBadge(show.venue),
+              _GenreLabel(show: show),
+            ],
+          ),
       ],
     );
   }
+}
+
+/// The Genre beside the Venue Badge on a poster: glyph and name in white,
+/// with where it happened ("Ride · Trainer").
+class _GenreLabel extends StatelessWidget {
+  const _GenreLabel({required this.show});
+  final Show show;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ExcludeSemantics(
+        child: SportGlyph(show.sport, size: 16, color: Colors.white),
+      ),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(
+          '${show.sportLabel} · ${venueName(show.sport, show.venue)}'
+              .toUpperCase(),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.8,
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _Stats extends StatelessWidget {
   const _Stats({required this.show, required this.gearName});
   final Show show;
   final String? gearName;
+
+  /// The Genre's own numbers: watts and cadence, laps and stroke, stroke
+  /// rate, strength focus.
+  static List<Widget> genreStats(Show show) {
+    final x = show.extras;
+    return [
+      if (x?.avgWatts != null)
+        StatTile(
+          label: 'Avg power',
+          value: '${x!.avgWatts} W',
+          spokenValue: '${x.avgWatts} watts',
+        ),
+      if (x?.cadence != null)
+        StatTile(
+          label: 'Cadence',
+          value: '${x!.cadence} rpm',
+          spokenValue: '${x.cadence} revolutions per minute',
+        ),
+      if (x?.laps != null)
+        StatTile(
+          label: 'Laps',
+          value: '${x!.laps}',
+          spokenValue: '${x.laps} laps',
+        ),
+      if (x?.poolLengthYd != null)
+        StatTile(
+          label: 'Pool',
+          value: '${x!.poolLengthYd} yd',
+          spokenValue: '${x.poolLengthYd} yards',
+        ),
+      if (x?.stroke != null) StatTile(label: 'Stroke', value: x!.stroke!.label),
+      if (x?.strokeRate != null)
+        StatTile(
+          label: 'Stroke rate',
+          value: '${x!.strokeRate} spm',
+          spokenValue: '${x.strokeRate} strokes per minute',
+        ),
+      if (x?.strengthFocus != null)
+        StatTile(label: 'Focus', value: x!.strengthFocus!.label),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -217,6 +340,15 @@ class _Stats extends StatelessWidget {
         spacing: 28,
         runSpacing: 16,
         children: [
+          if (show.sport != Sport.run)
+            StatTile(
+              label: 'Genre',
+              value: show.sportLabel,
+              leading: ExcludeSemantics(
+                child: SportGlyph(show.sport, size: 22),
+              ),
+            ),
+          ...genreStats(show),
           StatTile(label: 'Workout', value: show.workoutType.label),
           StatTile(label: 'Effort', value: '${show.effort}/10'),
           StatTile(
@@ -329,8 +461,19 @@ class _SongCard extends ConsumerWidget {
 }
 
 class _StudioSection extends StatelessWidget {
-  const _StudioSection({required this.details});
+  const _StudioSection({required this.details, this.sport = Sport.run});
   final StudioDetails details;
+  final Sport sport;
+
+  /// Runs and walks always get the card ("No Tracks logged."); other
+  /// Genres only when there's something to show.
+  static bool hasAny(Show show) {
+    final d = show.studio!;
+    return show.sport.hasTracks ||
+        d.tracks.isNotEmpty ||
+        d.gymName != null ||
+        d.treadmillName != null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -339,6 +482,7 @@ class _StudioSection extends StatelessWidget {
       details.treadmillName,
     ].whereType<String>().join(' · ');
     final incline = details.inclinePercent;
+    final showIncline = sport.hasIncline;
     return SectionCard(
       title: details.tracks.isEmpty ? 'The Studio' : 'The Tracks',
       child: Column(
@@ -352,8 +496,10 @@ class _StudioSection extends StatelessWidget {
                 style: const TextStyle(color: StageColors.textMuted),
               ),
             ),
-          if (details.tracks.isEmpty && incline != null)
+          if (details.tracks.isEmpty && incline != null && showIncline)
             InclineBar(inclinePercent: incline)
+          else if (details.tracks.isEmpty && !sport.hasTracks)
+            const SizedBox.shrink()
           else if (details.tracks.isEmpty)
             const Text(
               'No Tracks logged.',
@@ -370,16 +516,17 @@ class _StudioSection extends StatelessWidget {
                   child: DataTable(
                     columnSpacing: 20,
                     horizontalMargin: 0,
-                    columns: const [
-                      DataColumn(label: Text('#')),
+                    columns: [
+                      const DataColumn(label: Text('#')),
                       // Takes up the spare width so the table spans the card.
-                      DataColumn(
+                      const DataColumn(
                         label: Text('Time'),
                         columnWidth: FlexColumnWidth(),
                       ),
-                      DataColumn(label: Text('mph'), numeric: true),
-                      DataColumn(label: Text('Incline'), numeric: true),
-                      DataColumn(label: Text('Miles'), numeric: true),
+                      const DataColumn(label: Text('mph'), numeric: true),
+                      if (showIncline)
+                        const DataColumn(label: Text('Incline'), numeric: true),
+                      const DataColumn(label: Text('Miles'), numeric: true),
                     ],
                     rows: [
                       for (var i = 0; i < details.tracks.length; i++)
@@ -397,11 +544,12 @@ class _StudioSection extends StatelessWidget {
                                 details.tracks[i].speedMph.toStringAsFixed(1),
                               ),
                             ),
-                            DataCell(
-                              Text(
-                                '${details.tracks[i].inclinePercent.toStringAsFixed(1)}%',
+                            if (showIncline)
+                              DataCell(
+                                Text(
+                                  '${details.tracks[i].inclinePercent.toStringAsFixed(1)}%',
+                                ),
                               ),
-                            ),
                             DataCell(
                               Text(
                                 formatMiles(
@@ -418,13 +566,17 @@ class _StudioSection extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            TrackTotalsBar(totals: details.totals),
+            TrackTotalsBar(totals: details.totals, showIncline: showIncline),
             if (!details.useTrackTotals)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Distance and time above were typed in from the treadmill.',
-                  style: TextStyle(color: StageColors.textMuted, fontSize: 13),
+                  'Distance and time above were typed in from the '
+                  '${venueName(sport, Venue.studio).toLowerCase()}.',
+                  style: const TextStyle(
+                    color: StageColors.textMuted,
+                    fontSize: 13,
+                  ),
                 ),
               ),
           ],
@@ -435,36 +587,44 @@ class _StudioSection extends StatelessWidget {
 }
 
 class _LiveSection extends StatelessWidget {
-  const _LiveSection({required this.details});
+  const _LiveSection({required this.details, this.sport = Sport.run});
   final LiveDetails details;
+  final Sport sport;
+
+  /// Surface only means something on foot or on a bike.
+  bool get _terrain => switch (sport) {
+    Sport.run || Sport.walk || Sport.hike || Sport.ride => true,
+    _ => false,
+  };
 
   @override
   Widget build(BuildContext context) {
     final w = details.weather;
     String n(double v) =>
         v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(1);
+    final tiles = [
+      if (details.routeName != null)
+        StatTile(
+          label: sport == Sport.swim || sport == Sport.row ? 'Where' : 'Route',
+          value: details.routeName!,
+        ),
+      if (_terrain) StatTile(label: 'Surface', value: details.surface.label),
+      if (details.elevationGainFt != null)
+        StatTile(
+          label: 'Elevation gain',
+          value: '${n(details.elevationGainFt!)} ft',
+        ),
+      if (w?.tempF != null) StatTile(label: 'Temp', value: '${n(w!.tempF!)}°F'),
+      if (w?.windMph != null)
+        StatTile(label: 'Wind', value: '${n(w!.windMph!)} mph'),
+      if (w?.conditions != null)
+        StatTile(label: 'Conditions', value: w!.conditions!.label),
+    ];
+    // An open water swim with nothing noted has no Venue card.
+    if (tiles.isEmpty) return const SizedBox.shrink();
     return SectionCard(
       title: 'The Venue',
-      child: Wrap(
-        spacing: 28,
-        runSpacing: 16,
-        children: [
-          if (details.routeName != null)
-            StatTile(label: 'Route', value: details.routeName!),
-          StatTile(label: 'Surface', value: details.surface.label),
-          if (details.elevationGainFt != null)
-            StatTile(
-              label: 'Elevation gain',
-              value: '${n(details.elevationGainFt!)} ft',
-            ),
-          if (w?.tempF != null)
-            StatTile(label: 'Temp', value: '${n(w!.tempF!)}°F'),
-          if (w?.windMph != null)
-            StatTile(label: 'Wind', value: '${n(w!.windMph!)} mph'),
-          if (w?.conditions != null)
-            StatTile(label: 'Conditions', value: w!.conditions!.label),
-        ],
-      ),
+      child: Wrap(spacing: 28, runSpacing: 16, children: tiles),
     );
   }
 }

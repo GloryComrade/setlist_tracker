@@ -4,9 +4,12 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../logic/genre_stats.dart';
 import '../../logic/show_math.dart';
 import '../../logic/tour_stats.dart';
+import '../../models/sport.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/sport_glyph.dart';
 
 /// Chart marks use the venue marks (DESIGN.md: bright shades are for marks
 /// on the dark stage): cyan for Studio Sessions, magenta for Live Shows, and
@@ -44,14 +47,6 @@ const _tooltipBody = TextStyle(
 /// "12.4" without the unit, for tight spots.
 String _mi(double miles) => formatMiles(miles, withUnit: false);
 
-/// A round step for axis lines: about four lines across [top].
-double _niceStep(double top) {
-  for (final s in const [2.0, 5.0, 10.0, 20.0, 25.0, 50.0]) {
-    if (top / s <= 4) return s;
-  }
-  return 100;
-}
-
 // ---------------------------------------------------------------------------
 // Weekly miles
 // ---------------------------------------------------------------------------
@@ -59,31 +54,44 @@ double _niceStep(double top) {
 /// Stacked bars, Studio under Live, one per week. A week with Tour miles
 /// still to run shows a dashed outline up to the plan; a week that beat the
 /// plan shows a white tick where the plan was.
+///
+/// [scale] is the unit the weeks are in: miles (the default), yards for
+/// swims, or hours for time-only Genres and All Genres.
 class WeeklyMilesChart extends StatelessWidget {
-  const WeeklyMilesChart({super.key, required this.weeks});
+  const WeeklyMilesChart({
+    super.key,
+    required this.weeks,
+    this.scale = ChartScale.miles,
+  });
   final List<WeekMiles> weeks;
+  final ChartScale scale;
 
   bool get hasPlan => weeks.any((w) => (w.plannedMiles ?? 0) > 0);
 
   String semanticsLabel() {
     final logged = weeks.where((w) => w.totalMiles > 0).toList();
-    final b = StringBuffer('Weekly miles, last ${weeks.length} weeks. ');
+    final b = StringBuffer(
+      'Weekly ${scale.title.toLowerCase()}, last ${weeks.length} weeks. ',
+    );
     if (logged.isEmpty) {
-      b.write('No miles logged yet. ');
+      b.write('No ${scale.noun} logged yet. ');
     } else {
       final best = logged.reduce((a, c) => c.totalMiles > a.totalMiles ? c : a);
       final avg = weeks.fold(0.0, (s, w) => s + w.totalMiles) / weeks.length;
       b.write(
-        'Biggest week ${formatMiles(best.totalMiles)}, week of '
+        'Biggest week ${scale.full(best.totalMiles)}, week of '
         '${_weekFmt.format(best.weekStart)}. '
-        'Average ${formatMiles(double.parse(avg.toStringAsFixed(1)))} a week. ',
+        'Average ${scale.full(double.parse(avg.toStringAsFixed(1)))} a week. ',
       );
     }
     for (final w in weeks) {
       b.write('Week of ${_weekFmt.format(w.weekStart)}: ');
-      b.write(formatMiles(w.totalMiles));
+      b.write(scale.full(w.totalMiles));
       if (w.totalMiles > 0) {
-        b.write(' (${_mi(w.studioMiles)} Studio, ${_mi(w.liveMiles)} Live)');
+        b.write(
+          ' (${scale.short(w.studioMiles)} Studio, '
+          '${scale.short(w.liveMiles)} Live)',
+        );
       }
       final p = w.plannedMiles;
       if (p != null && p > 0) b.write(', ${formatMiles(p)} planned');
@@ -98,7 +106,7 @@ class WeeklyMilesChart extends StatelessWidget {
       0.0,
       (m, w) => math.max(m, math.max(w.totalMiles, w.plannedMiles ?? 0)),
     );
-    final step = _niceStep(top == 0 ? 8 : top);
+    final step = scale.niceStep(top == 0 ? scale.emptyTop : top);
     final maxY = math.max(step, ((top * 1.08) / step).ceil() * step);
     final tick = maxY * 0.012;
     final last = weeks.length - 1;
@@ -151,7 +159,7 @@ class WeeklyMilesChart extends StatelessWidget {
                         getTitlesWidget: (v, meta) => SideTitleWidget(
                           meta: meta,
                           space: 6,
-                          child: Text(_mi(v), style: _axisStyle),
+                          child: Text(scale.axis(v), style: _axisStyle),
                         ),
                       ),
                     ),
@@ -245,12 +253,14 @@ class WeeklyMilesChart extends StatelessWidget {
       textAlign: TextAlign.left,
       children: [
         TextSpan(
-          text: formatMiles(w.totalMiles),
+          text: scale.full(w.totalMiles),
           style: _tooltipTitle.copyWith(fontSize: 13),
         ),
         if (w.totalMiles > 0)
           TextSpan(
-            text: '\nStudio ${_mi(w.studioMiles)} · Live ${_mi(w.liveMiles)}',
+            text:
+                '\nStudio ${scale.short(w.studioMiles)} · '
+                'Live ${scale.short(w.liveMiles)}',
             style: _tooltipBody,
           ),
         if (p != null && p > 0)
@@ -266,11 +276,16 @@ class WeeklyMilesChart extends StatelessWidget {
 
 /// Headliners on a time axis: logged ones solid amber, upcoming Tour ones
 /// as a dashed ghost, and the 18–20 mi peak band most plans build toward.
+///
+/// Other Genres pass their [scale] (the points hold that unit) and leave
+/// off the [peakBand], which is a marathon's.
 class HeadlinerChart extends StatelessWidget {
   HeadlinerChart({
     super.key,
     required List<HeadlinerPoint> points,
     required this.now,
+    this.scale = ChartScale.miles,
+    this.peakBand = true,
   }) : logged = [
          for (final p in points)
            if (!p.planned) p,
@@ -280,6 +295,8 @@ class HeadlinerChart extends StatelessWidget {
   final List<HeadlinerPoint> logged;
   final List<HeadlinerPoint> planned;
   final DateTime now;
+  final ChartScale scale;
+  final bool peakBand;
 
   static const peakLow = 18.0;
   static const peakHigh = 20.0;
@@ -311,11 +328,11 @@ class HeadlinerChart extends StatelessWidget {
       b.write('No Headliners logged yet. ');
     } else {
       b.write(
-        '${logged.length} logged, longest ${formatMiles(l.miles)} on '
+        '${logged.length} logged, longest ${scale.full(l.miles)} on '
         '${_dayFmt.format(l.date)}. ',
       );
       b.write(
-        'Logged: ${logged.map((p) => '${_weekFmt.format(p.date)} ${formatMiles(p.miles)}').join(', ')}. ',
+        'Logged: ${logged.map((p) => '${_weekFmt.format(p.date)} ${scale.full(p.miles)}').join(', ')}. ',
       );
     }
     final n = next;
@@ -326,8 +343,10 @@ class HeadlinerChart extends StatelessWidget {
         '${_dayFmt.format(n.date)}, peaking at ${formatMiles(peak)}. ',
       );
     }
-    b.write('Peak band ${_mi(peakLow)} to ${formatMiles(peakHigh)}.');
-    return b.toString();
+    if (peakBand) {
+      b.write('Peak band ${_mi(peakLow)} to ${formatMiles(peakHigh)}.');
+    }
+    return b.toString().trim();
   }
 
   static int _days(DateTime a, DateTime b) => DateTime.utc(
@@ -347,7 +366,14 @@ class HeadlinerChart extends StatelessWidget {
     final minX = all.length == 1 ? -step : 0.0;
     final maxX = all.length == 1 ? step : step * 3;
     final top = all.fold(0.0, (m, p) => math.max(m, p.miles));
-    final maxY = math.max(22.0, (top / 5).ceil() * 5 + 2.0);
+    // Runs keep the marathon frame (5 mi lines, room for the peak band);
+    // other Genres fit their own numbers.
+    final yStep = peakBand
+        ? 5.0
+        : scale.niceStep(top == 0 ? scale.emptyTop : top);
+    final maxY = peakBand
+        ? math.max(22.0, (top / 5).ceil() * 5 + 2.0)
+        : math.max(yStep, ((top * 1.12) / yStep).ceil() * yStep);
     final todayX = x(now);
 
     final loggedSpots = [for (final p in logged) FlSpot(x(p.date), p.miles)];
@@ -372,33 +398,35 @@ class HeadlinerChart extends StatelessWidget {
               clipData: const FlClipData.none(),
               rangeAnnotations: RangeAnnotations(
                 horizontalRangeAnnotations: [
-                  HorizontalRangeAnnotation(
-                    y1: peakLow,
-                    y2: peakHigh,
-                    color: liveMark.withValues(alpha: 0.14),
-                  ),
+                  if (peakBand)
+                    HorizontalRangeAnnotation(
+                      y1: peakLow,
+                      y2: peakHigh,
+                      color: liveMark.withValues(alpha: 0.14),
+                    ),
                 ],
               ),
               extraLinesData: ExtraLinesData(
                 horizontalLines: [
-                  HorizontalLine(
-                    y: peakHigh,
-                    color: liveMark.withValues(alpha: 0.45),
-                    strokeWidth: 1,
-                    dashArray: const [2, 3],
-                    label: HorizontalLineLabel(
-                      show: true,
-                      alignment: Alignment.topLeft,
-                      padding: const EdgeInsets.only(left: 4, bottom: 3),
-                      style: const TextStyle(
-                        color: liveMark,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.0,
+                  if (peakBand)
+                    HorizontalLine(
+                      y: peakHigh,
+                      color: liveMark.withValues(alpha: 0.45),
+                      strokeWidth: 1,
+                      dashArray: const [2, 3],
+                      label: HorizontalLineLabel(
+                        show: true,
+                        alignment: Alignment.topLeft,
+                        padding: const EdgeInsets.only(left: 4, bottom: 3),
+                        style: const TextStyle(
+                          color: liveMark,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.0,
+                        ),
+                        labelResolver: (_) => 'PEAK 18–20 MI',
                       ),
-                      labelResolver: (_) => 'PEAK 18–20 MI',
                     ),
-                  ),
                 ],
                 verticalLines: [
                   if (planned.isNotEmpty && todayX >= minX && todayX <= maxX)
@@ -426,7 +454,7 @@ class HeadlinerChart extends StatelessWidget {
               ),
               gridData: FlGridData(
                 drawVerticalLine: false,
-                horizontalInterval: 5,
+                horizontalInterval: yStep,
                 getDrawingHorizontalLine: (_) => const FlLine(
                   color: StageColors.outline,
                   strokeWidth: 1,
@@ -446,14 +474,14 @@ class HeadlinerChart extends StatelessWidget {
                   sideTitles: SideTitles(
                     showTitles: true,
                     reservedSize: 30,
-                    interval: 5,
+                    interval: yStep,
                     // Only the round lines; skip fl_chart's extra top label.
-                    getTitlesWidget: (v, meta) => v % 5 != 0
+                    getTitlesWidget: (v, meta) => v % yStep != 0
                         ? const SizedBox.shrink()
                         : SideTitleWidget(
                             meta: meta,
                             space: 6,
-                            child: Text(_mi(v), style: _axisStyle),
+                            child: Text(scale.axis(v), style: _axisStyle),
                           ),
                   ),
                 ),
@@ -545,7 +573,7 @@ class HeadlinerChart extends StatelessWidget {
                           textAlign: TextAlign.left,
                           children: [
                             TextSpan(
-                              text: formatMiles(s.y),
+                              text: scale.full(s.y),
                               style: _tooltipTitle.copyWith(fontSize: 13),
                             ),
                             TextSpan(
@@ -744,12 +772,15 @@ class LegendItem extends StatelessWidget {
           painter: _SwatchPainter(color, kind),
         ),
         const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(
-            color: StageColors.textMuted,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+        // Wraps under itself at very large text instead of running off.
+        Flexible(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: StageColors.textMuted,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -800,4 +831,58 @@ class _SwatchPainter extends CustomPainter {
   @override
   bool shouldRepaint(_SwatchPainter old) =>
       old.color != color || old.kind != kind;
+}
+
+// ---------------------------------------------------------------------------
+// Genre filter
+// ---------------------------------------------------------------------------
+
+/// The Charts' Genre filter: one chip per Genre on the Setlist, each with
+/// its glyph, then "All Genres" (charted in hours). Only shown when the
+/// Setlist has more than one Genre.
+class GenreFilter extends StatelessWidget {
+  const GenreFilter({
+    super.key,
+    required this.genres,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<Sport> genres;
+
+  /// Null means All Genres.
+  final Sport? selected;
+  final ValueChanged<Sport?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(Sport? g) {
+      final on = g == selected;
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: ChoiceChip(
+          avatar: g == null
+              ? null
+              : Icon(
+                  sportIcon(g),
+                  size: 18,
+                  color: on ? StageColors.goldInk : StageColors.textMuted,
+                ),
+          label: Text(g?.label ?? 'All Genres'),
+          selected: on,
+          showCheckmark: false,
+          onSelected: (_) => onSelected(g),
+        ),
+      );
+    }
+
+    return Semantics(
+      container: true,
+      label: 'Genre',
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [for (final g in genres) chip(g), chip(null)]),
+      ),
+    );
+  }
 }

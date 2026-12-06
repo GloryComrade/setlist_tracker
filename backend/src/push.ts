@@ -20,7 +20,7 @@ import { CREW_SHOW } from "./crew";
 import type { Env } from "./env";
 import { ApiError, noContent, readJson } from "./http";
 import { normalizePem } from "./oauth";
-import { addMs, DAY, HOUR, iso, MINUTE } from "./util";
+import { addMs, clientVersion, DAY, GENRE_CLIENT, HOUR, iso, MINUTE } from "./util";
 
 /** Runs [p] after the answer is sent (ctx.waitUntil). */
 export type Background = (p: Promise<unknown>) => void;
@@ -58,6 +58,22 @@ const WORKOUT_LABELS: Record<string, string> = {
   race: "Opening Night",
 };
 
+/** Genre names for push text (lib/models/enums.dart Sport). */
+const SPORT_LABELS: Record<string, string> = {
+  walk: "Walk",
+  hike: "Hike",
+  ride: "Ride",
+  swim: "Swim",
+  row: "Row",
+  strength: "Strength",
+  hiit: "HIIT",
+  yoga: "Yoga",
+  other: "Workout",
+};
+
+/** Genres logged by time only. */
+const TIME_ONLY = new Set(["strength", "hiit", "yoga"]);
+
 export type PushEnvironment = "sandbox" | "production";
 
 export function apnsConfigured(env: Env): boolean {
@@ -81,6 +97,7 @@ export async function saveDevice(
   me: string,
   body: Record<string, unknown>,
   now: Date = new Date(),
+  client = 1,
 ): Promise<void> {
   const token = normalizeToken(body.token);
   const environment = body.environment;
@@ -91,13 +108,13 @@ export async function saveDevice(
   await db
     .prepare(
       `INSERT INTO push_devices
-         (token, user_id, platform, environment, created_at, updated_at)
-       VALUES (?1, ?2, 'ios', ?3, ?4, ?4)
+         (token, user_id, platform, environment, created_at, updated_at, client)
+       VALUES (?1, ?2, 'ios', ?3, ?4, ?4, ?5)
        ON CONFLICT (token) DO UPDATE SET
          user_id = excluded.user_id, environment = excluded.environment,
-         updated_at = excluded.updated_at`,
+         updated_at = excluded.updated_at, client = excluded.client`,
     )
-    .bind(token, me, environment, at)
+    .bind(token, me, environment, at, client)
     .run();
 }
 
@@ -120,7 +137,7 @@ export async function pushDeviceRoute(
   const [what, token] = parts;
   if (what !== "device") return null;
   if (parts.length === 1 && request.method === "PUT") {
-    await saveDevice(db, me, await readJson(request));
+    await saveDevice(db, me, await readJson(request), new Date(), clientVersion(request));
     return noContent();
   }
   if (parts.length === 2 && request.method === "DELETE") {
@@ -286,13 +303,34 @@ export function justPlayed(date: unknown, now: Date): boolean {
   return ms >= earliest && ms <= latest;
 }
 
+/** The Show's Genre, "run" when it has none (Shows from before Genres). */
+export function sportOf(show: Record<string, unknown>): string {
+  return typeof show.sport === "string" && show.sport ? show.sport : "run";
+}
+
 export function showBody(show: Record<string, unknown>): string {
-  const label =
+  const workout =
     WORKOUT_LABELS[typeof show.workoutType === "string" ? show.workoutType : ""] ??
     "Easy";
+  const sport = sportOf(show);
+  const named =
+    sport === "other" && typeof show.sportName === "string" && show.sportName.trim()
+      ? show.sportName.trim().slice(0, 40)
+      : SPORT_LABELS[sport];
+  // Runs read exactly as before Genres: "Easy · 5.0 mi".
+  const label = sport === "run" || !named ? workout : `${named} · ${workout}`;
   const miles = show.distanceMiles;
-  if (typeof miles !== "number" || !Number.isFinite(miles) || miles <= 0) return label;
-  return `${label} · ${(Math.round(miles * 10) / 10).toFixed(1)} mi`;
+  const hasMiles = typeof miles === "number" && Number.isFinite(miles) && miles > 0;
+  if (TIME_ONLY.has(sport) || (!hasMiles && sport !== "run")) {
+    const secs = show.durationSeconds;
+    if (typeof secs !== "number" || !Number.isFinite(secs) || secs <= 0) return label;
+    return `${label} · ${Math.max(1, Math.round(secs / 60))} min`;
+  }
+  if (!hasMiles) return label;
+  if (sport === "swim") {
+    return `${label} · ${Math.round((miles as number) * 1760).toLocaleString("en-US")} yd`;
+  }
+  return `${label} · ${(Math.round((miles as number) * 10) / 10).toFixed(1)} mi`;
 }
 
 function cut(text: string, max: number): string {
@@ -336,7 +374,8 @@ export async function notifyNewShows(
       .prepare(
         `SELECT d.token, d.environment, d.user_id FROM push_devices d
          JOIN crew_profiles p ON p.user_id = d.user_id AND p.push_shows = 1
-         WHERE d.user_id IN (
+         WHERE (?3 = 'run' OR d.client >= ${GENRE_CLIENT})
+           AND d.user_id IN (
              SELECT CASE WHEN l.user_a = ?1 THEN l.user_b ELSE l.user_a END
              FROM crew_links l WHERE ?1 IN (l.user_a, l.user_b))
            AND NOT EXISTS (SELECT 1 FROM crew_blocks b
@@ -346,7 +385,8 @@ export async function notifyNewShows(
              WHERE ps.from_user = ?1 AND ps.to_user = d.user_id
                AND ps.kind = 'show' AND ps.sent_at > ?2)`,
       )
-      .bind(owner, since)
+      // App builds from before Genres only hear about Runs.
+      .bind(owner, since, sportOf(pick.show))
       .all<Device & { user_id: string }>();
     if (devices.length === 0) return;
 

@@ -17,8 +17,7 @@ class RecordsEntry extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shows = ref.watch(showsProvider).value ?? const [];
-    final pressed = computeGoldRecords(shows).length;
-    final total = RecordKind.values.length;
+    final (:pressed, :total) = goldRecordTally(shows);
     final wall = ref.watch(recordWallProvider);
     // Real covers first, then printed sleeves for songs without art.
     final covers = [

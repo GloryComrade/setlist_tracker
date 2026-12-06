@@ -11,6 +11,11 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:sembast/sembast.dart';
 
+/// The header and version the server uses to tell Genre builds (any sport)
+/// from older ones. Bump the version only with a matching server change.
+const kClientHeader = 'X-Setlist-Client';
+const kClientVersion = 2;
+
 /// Where the API lives, from the `API_URL` build setting.
 ///
 /// - Empty: no backend, the app stays local-only (returns null).
@@ -291,6 +296,9 @@ class ApiClient {
   ) async {
     final req = http.Request(method, uri);
     req.headers['Accept'] = 'application/json';
+    // Tells the server this build understands Genres (any sport). Without
+    // it, the server only sends Runs (backend/src/util.ts).
+    req.headers[kClientHeader] = '$kClientVersion';
     if (token != null) req.headers['Authorization'] = 'Bearer $token';
     if (body is ApiBytes) {
       req.headers['Content-Type'] = body.contentType;

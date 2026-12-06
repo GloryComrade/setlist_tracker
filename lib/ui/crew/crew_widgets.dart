@@ -130,13 +130,17 @@ int daysUntil(DateTime night, {DateTime? now}) {
 
 /// "34 days to Opening Night", "Opening Night is tomorrow", or null once it
 /// has passed.
-String? openingNightLine(DateTime? night, {DateTime? now}) {
+String? openingNightLine(
+  DateTime? night, {
+  DateTime? now,
+  String finale = 'Opening Night',
+}) {
   if (night == null) return null;
   final days = daysUntil(night, now: now);
   if (days < 0) return null;
-  if (days == 0) return 'Opening Night is today';
-  if (days == 1) return 'Opening Night is tomorrow';
-  return '$days days to Opening Night';
+  if (days == 0) return '$finale is today';
+  if (days == 1) return '$finale is tomorrow';
+  return '$days days to $finale';
 }
 
 /// Where invite links point. The website on the web; on the iPhone, the

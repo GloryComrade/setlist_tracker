@@ -84,7 +84,7 @@ void main() {
     await tester.pumpWidget(_app(db, health));
     expect(find.text('APPLE HEALTH'), findsOneWidget);
 
-    await tester.tap(find.text('Import runs'));
+    await tester.tap(find.text('Import workouts'));
     await _settle(tester);
 
     expect(find.text('NEW FROM APPLE HEALTH'), findsOneWidget);
@@ -110,7 +110,7 @@ void main() {
 
     // A second import offers only the run left behind; the 30-day window
     // narrows to the last import.
-    await tester.tap(find.text('Import runs'));
+    await tester.tap(find.text('Import workouts'));
     await _settle(tester);
     expect(find.text('ADD 1 SHOW'), findsOneWidget);
     expect(
@@ -124,11 +124,11 @@ void main() {
   testWidgets('nothing new says so', (tester) async {
     final db = (await tester.runAsync(_db))!;
     await tester.pumpWidget(_app(db, FakeHealth(const [])));
-    await tester.tap(find.text('Import runs'));
+    await tester.tap(find.text('Import workouts'));
     await _settle(tester);
     expect(find.text('NOTHING NEW'), findsOneWidget);
     expect(
-      find.text('No runs in Apple Health from the last 30 days.'),
+      find.text('No workouts in Apple Health from the last 30 days.'),
       findsOneWidget,
     );
     await tester.tap(find.text('Done'));
@@ -139,7 +139,7 @@ void main() {
   testWidgets('refused access explains where to turn it on', (tester) async {
     final db = (await tester.runAsync(_db))!;
     await tester.pumpWidget(_app(db, FakeHealth(const [], deny: true)));
-    await tester.tap(find.text('Import runs'));
+    await tester.tap(find.text('Import workouts'));
     await _settle(tester);
     expect(find.text('APPLE HEALTH IS CLOSED'), findsOneWidget);
     expect(
@@ -154,6 +154,6 @@ void main() {
     final db = (await tester.runAsync(_db))!;
     await tester.pumpWidget(_app(db, const UnavailableHealthSource()));
     expect(find.text('APPLE HEALTH'), findsNothing);
-    expect(find.text('Import runs'), findsNothing);
+    expect(find.text('Import workouts'), findsNothing);
   });
 }

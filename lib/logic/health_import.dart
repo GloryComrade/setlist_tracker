@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../data/health/health_source.dart';
 import '../models/enums.dart';
+import '../models/sport.dart';
 import 'gps_math.dart';
 import '../models/show.dart';
 import '../models/venue_details.dart';
@@ -22,9 +23,12 @@ DateTime healthImportStart(DateTime? lastImport, DateTime now) =>
     ? now.subtract(const Duration(days: healthFirstImportDays))
     : lastImport.subtract(const Duration(days: 1));
 
-/// A run worth offering: it has a distance and a time.
+/// A workout worth offering: it has a time, and runs also need a distance
+/// (as before Genres). Other Genres can be time only (a pool swim the watch
+/// didn't count, a yoga class).
 bool isImportable(HealthRun run) =>
-    run.distanceMiles >= 0.01 && run.durationSeconds > 0;
+    run.durationSeconds > 0 &&
+    (run.sport != Sport.run || run.distanceMiles >= 0.01);
 
 /// True when [show] is probably the same run, logged by hand: same day and
 /// a distance within 5% (or 0.05 mi, for short runs).
@@ -32,6 +36,15 @@ bool looksLikeSameRun(HealthRun run, Show show) {
   final a = run.start;
   final b = show.date;
   if (a.year != b.year || a.month != b.month || a.day != b.day) return false;
+  if (run.sport != show.sport) return false;
+  if (run.distanceMiles < 0.01 && show.distanceMiles < 0.01) {
+    // Time-only workouts: within 10% (or 2 minutes) of each other.
+    final longer = run.durationSeconds > show.durationSeconds
+        ? run.durationSeconds
+        : show.durationSeconds;
+    final slack = longer * 0.1 < 120 ? 120 : longer * 0.1;
+    return (run.durationSeconds - show.durationSeconds).abs() <= slack;
+  }
   final larger = run.distanceMiles > show.distanceMiles
       ? run.distanceMiles
       : show.distanceMiles;
@@ -63,15 +76,20 @@ List<HealthRun> newHealthRuns(List<HealthRun> runs, List<Show> shows) {
   return fresh;
 }
 
-/// Studio Session when Health says the run was indoors, else a Live Show.
-Venue venueForHealthRun(HealthRun run) =>
-    run.indoor == true ? Venue.studio : Venue.live;
+/// Studio Session when Health says the workout was indoors, else a Live
+/// Show, unless the Genre only has one of the two (Hike, Strength).
+Venue venueForHealthRun(HealthRun run) {
+  if (!run.sport.hasStudio) return Venue.live;
+  if (!run.sport.hasLive) return Venue.studio;
+  return run.indoor == true ? Venue.studio : Venue.live;
+}
 
 /// The average incline of a treadmill run, worked out from the climb Health
 /// recorded: a treadmill connected to an Apple Watch (GymKit) reports its
 /// elevation gain. Null when Health has no climb for the run, which is the
 /// usual case: Health has no incline field of its own.
 double? inclineFromHealthRun(HealthRun run) {
+  if (!run.sport.hasIncline) return null;
   final gain = run.elevationGainFt;
   final miles = run.distanceMiles;
   if (gain == null || gain <= 0 || miles <= 0) return null;
@@ -108,6 +126,8 @@ Show showFromHealthRun(HealthRun run, {required DateTime now, String? id}) {
           )
         : null,
     healthWorkoutId: run.uuid,
+    sport: run.sport,
+    sportName: run.sport == Sport.other ? run.sportName : null,
     createdAt: now,
     updatedAt: now,
   );

@@ -1,0 +1,33 @@
+all.longestShow: 26.3 mi | 4:02:40 · 9:14 /mi | 2026-10-18T00:00:00.000 | race | null
+all.longestHeadliner: 21 mi | 3:18:48 · 9:28 /mi | 2026-02-14T00:00:00.000 | r21 | null
+all.biggestWeek: 38.6 mi | 5 Shows | 2026-07-20T00:00:00.000 | null | 5
+all.biggestMonth: 107.5 mi | 16 Shows | 2026-03-01T00:00:00.000 | null | 16
+all.fastestPace: 8:12 /mi | over 6.2 mi | 2026-05-12T00:00:00.000 | r64 | null
+all.fastest5k: 25:28 | 8:12 /mi average, 6.2 mi Show | 2026-05-12T00:00:00.000 | r64 | null
+all.fastest10k: 50:57 | 8:12 /mi average, 6.2 mi Show | 2026-05-12T00:00:00.000 | r64 | null
+all.fastestHalf: 1:58:12 | 9:01 /mi average, 18.4 mi Show | 2026-05-09T00:00:00.000 | r63 | null
+all.fastestFull: 4:01:55 | 9:14 /mi average, 26.3 mi Show | 2026-10-18T00:00:00.000 | race | null
+all.mostClimbing: 848 ft | 6.2 mi | 2026-08-19T00:00:00.000 | r114 | null
+all.steepestStudio: 3.4% | average incline over 3 mi | 2026-01-15T00:00:00.000 | r5 | null
+live.longestShow: 26.3 mi | 4:02:40 · 9:14 /mi | 2026-10-18T00:00:00.000 | race | null
+live.longestHeadliner: 21 mi | 3:21:57 · 9:37 /mi | 2026-07-20T00:00:00.000 | r98 | null
+live.biggestWeek: 34.8 mi | 4 Shows | 2026-07-20T00:00:00.000 | null | 4
+live.biggestMonth: 87.5 mi | 12 Shows | 2026-03-01T00:00:00.000 | null | 12
+live.fastestPace: 8:12 /mi | over 6.2 mi | 2026-05-12T00:00:00.000 | r64 | null
+live.fastest5k: 25:28 | 8:12 /mi average, 6.2 mi Show | 2026-05-12T00:00:00.000 | r64 | null
+live.fastest10k: 50:57 | 8:12 /mi average, 6.2 mi Show | 2026-05-12T00:00:00.000 | r64 | null
+live.fastestHalf: 1:58:12 | 9:01 /mi average, 18.4 mi Show | 2026-05-09T00:00:00.000 | r63 | null
+live.fastestFull: 4:01:55 | 9:14 /mi average, 26.3 mi Show | 2026-10-18T00:00:00.000 | race | null
+live.mostClimbing: 848 ft | 6.2 mi | 2026-08-19T00:00:00.000 | r114 | null
+live.steepestStudio: -
+studio.longestShow: 21 mi | 3:18:48 · 9:28 /mi | 2026-02-14T00:00:00.000 | r21 | null
+studio.longestHeadliner: 21 mi | 3:18:48 · 9:28 /mi | 2026-02-14T00:00:00.000 | r21 | null
+studio.biggestWeek: 21 mi | 1 Show | 2026-02-09T00:00:00.000 | null | 1
+studio.biggestMonth: 32 mi | 4 Shows | 2026-08-01T00:00:00.000 | null | 4
+studio.fastestPace: 8:12 /mi | over 3 mi | 2026-02-23T00:00:00.000 | r25 | null
+studio.fastest5k: 25:56 | 8:21 /mi average, 6.2 mi Show | 2026-07-02T00:00:00.000 | r89 | null
+studio.fastest10k: 51:53 | 8:21 /mi average, 6.2 mi Show | 2026-07-02T00:00:00.000 | r89 | null
+studio.fastestHalf: 2:00:10 | 9:10 /mi average, 14.5 mi Show | 2026-04-12T00:00:00.000 | r49 | null
+studio.fastestFull: -
+studio.mostClimbing: -
+studio.steepestStudio: 3.4% | average incline over 3 mi | 2026-01-15T00:00:00.000 | r5 | null

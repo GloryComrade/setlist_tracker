@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sembast/sembast.dart';
 
 import '../../models/json_utils.dart';
+import '../../models/sport.dart';
 import '../../models/tour.dart';
 import '../providers.dart';
 
@@ -40,6 +41,7 @@ class AppSettings {
     this.healthImport = true,
     this.healthSave = true,
     this.healthHeartRate = true,
+    this.genres = const [Sport.run],
   });
 
   /// New Shows start "Keep off the Crew".
@@ -63,6 +65,12 @@ class AppSettings {
   /// The Show page reads heart rate from Apple Health (iPhone only).
   final bool healthHeartRate;
 
+  /// "Your Genres": the ones offered when booking a Show. Runs only until
+  /// the runner picks more, so a runner never sees the rest. Genres with
+  /// Shows on the Setlist are offered whatever this says
+  /// ([yourGenresProvider]).
+  final List<Sport> genres;
+
   AppSettings copyWith({
     bool? newShowsOffCrew,
     int? headlinerWeekday,
@@ -72,6 +80,7 @@ class AppSettings {
     bool? healthImport,
     bool? healthSave,
     bool? healthHeartRate,
+    List<Sport>? genres,
   }) => AppSettings(
     newShowsOffCrew: newShowsOffCrew ?? this.newShowsOffCrew,
     headlinerWeekday: headlinerWeekday ?? this.headlinerWeekday,
@@ -80,6 +89,7 @@ class AppSettings {
     healthImport: healthImport ?? this.healthImport,
     healthSave: healthSave ?? this.healthSave,
     healthHeartRate: healthHeartRate ?? this.healthHeartRate,
+    genres: genres ?? this.genres,
   );
 
   Map<String, Object?> toJson() => {
@@ -90,6 +100,7 @@ class AppSettings {
     'healthImport': healthImport,
     'healthSave': healthSave,
     'healthHeartRate': healthHeartRate,
+    'genres': [for (final g in genres) g.name],
   };
 
   /// Anything missing or unknown falls back to the default.
@@ -110,7 +121,18 @@ class AppSettings {
       healthImport: json['healthImport'] != false,
       healthSave: json['healthSave'] != false,
       healthHeartRate: json['healthHeartRate'] != false,
+      genres: _genres(json['genres']),
     );
+  }
+
+  /// Missing, empty or all unknown: Runs only. Unknown names are dropped.
+  static List<Sport> _genres(Object? raw) {
+    if (raw is! List) return const [Sport.run];
+    final out = <Sport>[
+      for (final s in Sport.values)
+        if (raw.contains(s.name)) s,
+    ];
+    return out.isEmpty ? const [Sport.run] : out;
   }
 
   @override
@@ -122,7 +144,8 @@ class AppSettings {
       other.musicApp == musicApp &&
       other.healthImport == healthImport &&
       other.healthSave == healthSave &&
-      other.healthHeartRate == healthHeartRate;
+      other.healthHeartRate == healthHeartRate &&
+      listEquals(other.genres, genres);
 
   @override
   int get hashCode => Object.hash(
@@ -133,6 +156,7 @@ class AppSettings {
     healthImport,
     healthSave,
     healthHeartRate,
+    Object.hashAll(genres),
   );
 }
 

@@ -95,6 +95,8 @@ describe("tour invites", () => {
       tourName: "Spring 2027 Half Tour",
       raceDate: day(90),
       raceDistance: "half",
+      sport: "run",
+      event: null,
       createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });
     expect(await invites(ryan)).toEqual([]);

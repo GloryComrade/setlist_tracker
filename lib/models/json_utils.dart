@@ -5,7 +5,11 @@
 library;
 
 /// Bumped whenever a saved record's shape changes, so old data can be migrated.
-const int kSchemaVersion = 1;
+///
+/// 2 (build 7): Genres. Shows carry `sport` (missing = run), Gear `sports`,
+/// Saved Mixes and Tours `sport`. Nothing older is rewritten: a missing
+/// field reads as what it meant before.
+const int kSchemaVersion = 2;
 
 double asDouble(Object? v, [double fallback = 0]) =>
     v is num ? v.toDouble() : (double.tryParse('$v') ?? fallback);
