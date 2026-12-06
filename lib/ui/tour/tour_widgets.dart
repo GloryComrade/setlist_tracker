@@ -2,8 +2,10 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/enums.dart';
+import '../../models/sport.dart';
 import '../../models/tour.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/sport_glyph.dart';
 
 /// Each phase gets its own stage light, cool to hot to warm-down.
 Color phaseColor(TourPhase p) => switch (p) {
@@ -29,6 +31,72 @@ IconData workoutIcon(WorkoutType t) => switch (t) {
   WorkoutType.intervals => Icons.bolt,
   WorkoutType.race => Icons.celebration,
 };
+
+/// The icon for a planned Show. Running Tours keep the workout icons; a
+/// triathlon shows each Show's Genre; other Genres swap the runner on easy
+/// days for their own glyph.
+IconData plannedIcon(Tour tour, PlannedShow p) {
+  if (tour.sport.isRun) return workoutIcon(p.workoutType);
+  final s = p.sportIn(tour);
+  if (tour.sport.isTriathlon) return sportIcon(s);
+  return p.workoutType == WorkoutType.easy ||
+          p.workoutType == WorkoutType.recovery
+      ? sportIcon(s)
+      : workoutIcon(p.workoutType);
+}
+
+/// "Studio Session · Pool", "Live Show · Open water". Runs keep the plain
+/// venue name.
+String venueLine(Sport s, Venue v) {
+  if (s == Sport.run) return v.label;
+  final name = v == Venue.studio ? s.studio : s.live;
+  return name == null ? v.label : '${v.label} · $name';
+}
+
+/// "Ran", "Rode", "Swam" in front of what was logged.
+String doneVerb(Sport s) => switch (s) {
+  Sport.run => 'Ran',
+  Sport.walk => 'Walked',
+  Sport.hike => 'Hiked',
+  Sport.ride => 'Rode',
+  Sport.swim => 'Swam',
+  Sport.row => 'Rowed',
+  _ => 'Did',
+};
+
+/// The Genre glyphs of a Tour in a row: one for most, three for a
+/// triathlon. Nothing for a running Tour, which reads as it always has.
+class TourGenreGlyphs extends StatelessWidget {
+  const TourGenreGlyphs({
+    super.key,
+    required this.sport,
+    this.size = 18,
+    this.color = Colors.white,
+  });
+
+  final TourSport sport;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    if (sport.isRun) return const SizedBox.shrink();
+    return Semantics(
+      label: sport.label,
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final s in sport.sports) ...[
+              Icon(sportIcon(s), size: size, color: color),
+              const SizedBox(width: 4),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 final _short = DateFormat('MMM d');
 final _long = DateFormat('EEE, MMM d, y');
@@ -61,9 +129,11 @@ class TourStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final most = tour.weeks
-        .map((w) => w.plannedMiles)
-        .fold(1.0, (a, b) => a > b ? a : b);
+    // Hours for triathlons and Residencies, distance for the rest.
+    final byTime = tour.sport.volume == TourVolume.time;
+    double volume(TourWeek w) =>
+        byTime ? w.plannedSeconds.toDouble() : w.plannedMiles;
+    final most = tour.weeks.map(volume).fold(1.0, (a, b) => a > b ? a : b);
     return Semantics(
       label: currentWeek == null
           ? '${tour.weeks.length} week Tour'
@@ -82,7 +152,7 @@ class TourStrip extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 1.5),
                         child: FractionallySizedBox(
-                          heightFactor: (0.25 + 0.75 * w.plannedMiles / most)
+                          heightFactor: (0.25 + 0.75 * volume(w) / most)
                               .clamp(0.25, 1.0),
                           alignment: Alignment.bottomCenter,
                           child: DecoratedBox(

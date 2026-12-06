@@ -7,12 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/crew/crew_controller.dart';
 import '../../data/providers.dart';
 import '../../logic/show_math.dart';
+import '../../logic/sport_format.dart';
 import '../../logic/tour_builder.dart';
+import '../../logic/tour_format.dart';
 import '../../models/enums.dart';
 import '../../models/show.dart';
+import '../../models/sport.dart';
 import '../../models/tour.dart';
 import '../../theme/app_theme.dart';
 import '../crew/tour_invite_picker.dart';
+import '../widgets/sport_glyph.dart';
 import '../widgets/stage_widgets.dart';
 import 'featuring_strip.dart';
 import 'tour_manager_cards.dart';
@@ -54,9 +58,11 @@ class _NoTour extends StatelessWidget {
             children: [
               const SizedBox(height: 8),
               const Text(
-                'Every race is a Tour, from a 5K to a marathon, and race day is Opening Night. '
-                'Answer 9 quick questions and get a week-by-week plan from '
-                'the first Rehearsal to the finish line.',
+                'Every race is a Tour, from a 5K to a marathon, a century '
+                'ride or a triathlon, and race day is Opening Night. Or book '
+                'a Residency of Strength, HIIT or Yoga. Answer a few quick '
+                'questions and get a week-by-week plan from the first '
+                'Rehearsal to the finish line.',
                 style: TextStyle(color: Colors.white, height: 1.4),
               ),
               const SizedBox(height: 20),
@@ -198,7 +204,11 @@ class _ScheduleState extends ConsumerState<_Schedule> {
           const SliverToBoxAdapter(child: FeaturingStrips()),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            sliver: SliverToBoxAdapter(child: _PacesCard(paces: tour.paces)),
+            sliver: SliverToBoxAdapter(
+              child: tour.sport.isRun
+                  ? _PacesCard(paces: tour.paces)
+                  : _GenrePacesCard(tour: tour),
+            ),
           ),
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -234,6 +244,7 @@ class _ScheduleState extends ConsumerState<_Schedule> {
               itemBuilder: (_, i) {
                 final w = tour.weeks[i];
                 return _WeekBlock(
+                  tour: tour,
                   week: w,
                   isCurrent: w.number == current,
                   open: _isOpen(w),
@@ -253,6 +264,37 @@ class _ScheduleState extends ConsumerState<_Schedule> {
     );
   }
 }
+
+/// The goal line for a Genre Tour: "Century · 100 mi",
+/// "Big hike · 14 mi, 3,500 ft of climb", "Olympic triathlon · 1,640 yd,
+/// 24.8 mi, 6.2 mi", "Yoga Residency · 12 weeks".
+String _genreGoal(Tour tour) {
+  final sport = tour.sport;
+  if (sport.isResidency) {
+    return '${tour.raceLabel} · ${tour.weeks.length} weeks';
+  }
+  final e = tour.event;
+  final legs = e?.legs;
+  if (legs != null) {
+    return '${e!.label} · '
+        '${sportDistanceText(Sport.swim, legs.swim)} swim, '
+        '${formatMiles(legs.ride)} ride, ${formatMiles(legs.run)} run';
+  }
+  final miles = tour.setup.eventDistanceMiles;
+  final amount = sport.mainSport == Sport.row
+      ? '${_thousands((miles * kMetersPerMile).round())} m'
+      : sportDistanceText(sport.mainSport, miles) ?? '';
+  if (e == TourEvent.bigHike) {
+    final climb = tour.setup.eventClimbFeet ?? 0;
+    return 'Big hike · $amount'
+        '${climb > 0 ? ', ${_thousands(climb)} ft of climb' : ''}';
+  }
+  return '${tour.raceLabel} · $amount';
+}
+
+String _thousands(int n) => n
+    .toString()
+    .replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
 /// "3:45" for a marathon goal time.
 String _hm(int? seconds) {
@@ -280,8 +322,9 @@ class _Header extends StatelessWidget {
   final VoidCallback? onInvite;
 
   String get _status {
-    if (daysToGo < 0) return 'Opening Night has been played';
-    if (daysToGo == 0) return 'Opening Night is today';
+    final finale = tour.sport.finale;
+    if (daysToGo < 0) return '$finale has been played';
+    if (daysToGo == 0) return '$finale is today';
     final now = today();
     if (now.isBefore(tour.startDate)) {
       return 'Rehearsals start ${formatShortDate(tour.startDate)}';
@@ -294,11 +337,13 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final goal = switch (tour.setup.goal) {
-      TourGoal.finish => 'Goal: finish strong',
-      TourGoal.targetTime => 'Goal: ${_hm(tour.setup.goalTimeSeconds)}',
-      TourGoal.bq => 'Goal: BQ in ${_hm(tour.setup.goalTimeSeconds)}',
-    };
+    final goal = !tour.sport.isRun
+        ? _genreGoal(tour)
+        : switch (tour.setup.goal) {
+            TourGoal.finish => 'Goal: finish strong',
+            TourGoal.targetTime => 'Goal: ${_hm(tour.setup.goalTimeSeconds)}',
+            TourGoal.bq => 'Goal: BQ in ${_hm(tour.setup.goalTimeSeconds)}',
+          };
     return PosterSurface(
       padding: const EdgeInsets.fromLTRB(20, 16, 8, 20),
       child: Column(
@@ -351,9 +396,13 @@ class _Header extends StatelessWidget {
               ?PosterCornerAction.maybeOf(context),
             ],
           ),
+          if (!tour.sport.isRun) ...[
+            const SizedBox(height: 6),
+            TourGenreGlyphs(sport: tour.sport, size: 20),
+          ],
           const SizedBox(height: 6),
           Text(
-            'Opening Night · ${formatLongDate(tour.raceDate)}',
+            '${tour.sport.finale} · ${formatLongDate(tour.raceDate)}',
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w700,
@@ -542,8 +591,155 @@ class _PacesCard extends StatelessWidget {
   }
 }
 
+/// Paces for a Genre Tour, in the Genre's own style: speeds in mph for a
+/// ride, per 100 yd in the pool, per 500 m on the rower, one block per
+/// triathlon leg. A Residency goes by time.
+class _GenrePacesCard extends StatelessWidget {
+  const _GenrePacesCard({required this.tour});
+  final Tour tour;
+
+  static String _title(Sport s) => switch (s.pace) {
+    PaceStyle.mph => 'SPEEDS IN MPH',
+    PaceStyle.per100Yards => 'PACES PER 100 YD',
+    PaceStyle.per500Meters => 'SPLITS PER 500 M',
+    _ => 'PACES PER MILE',
+  };
+
+  static String _feel(Sport s) => switch (s) {
+    Sport.ride => 'Riding by feel: easy rides should be chatty. Add a recent '
+        'average speed to get targets.',
+    Sport.swim => 'Swimming by feel: easy swims should feel smooth and long. '
+        'Swim a 500 yd test to get paces.',
+    Sport.row => 'Rowing by feel: steady rows at a rate you could hold all '
+        'day. Add a 2K split to get targets.',
+    _ => 'Going by feel: easy days should be conversational. Add your usual '
+        'pace to get targets.',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final sport = tour.sport;
+    if (sport.isResidency) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            'A Residency goes by time. Easy sessions should leave you '
+            'feeling better than you came in; one harder session a week, '
+            'and the longest the week before ${sport.finale}.',
+            style: const TextStyle(color: StageColors.textMuted),
+          ),
+        ),
+      );
+    }
+    final legs = sport.sports;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < legs.length; i++) ...[
+              if (i > 0) const Divider(height: 24),
+              _legPaces(context, legs[i], tour.pacesFor(legs[i])),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _legPaces(BuildContext context, Sport s, TourPaces? p) {
+    final title = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (tour.sport.isTriathlon) ...[
+          Icon(sportIcon(s), size: 20, color: StageColors.textMuted),
+          const SizedBox(width: 8),
+        ],
+        Flexible(
+          child: WholeWordsText(
+            _title(s),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+      ],
+    );
+    if (p == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          title,
+          const SizedBox(height: 6),
+          Text(_feel(s), style: const TextStyle(color: StageColors.textMuted)),
+        ],
+      );
+    }
+    String pace(double v) => plannedPaceText(s, v, withUnit: false);
+    // Speeds read slow to fast; paces fast to slow.
+    final easy = s.pace == PaceStyle.mph
+        ? '${pace(p.easySlow)}–${pace(p.easyFast)}'
+        : '${pace(p.easyFast)}–${pace(p.easySlow)}';
+    final items = [
+      ('Easy', easy),
+      ('Opening Night', pace(p.race)),
+      (
+        switch (s) {
+          Sport.swim => 'Threshold',
+          Sport.hike => 'Climbs',
+          Sport.walk => 'Brisk',
+          _ => 'Tempo',
+        },
+        pace(p.tempo),
+      ),
+      if (s != Sport.hike)
+        (
+          switch (s) {
+            Sport.row => '2K pace',
+            Sport.swim => 'Fast',
+            _ => 'Intervals',
+          },
+          pace(p.interval),
+        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            title,
+            if (!tour.sport.isTriathlon && p.raceMiles > 0)
+              Text(
+                'Predicts ${formatDuration(p.predictedRaceSeconds)}',
+                style: const TextStyle(
+                  color: StageColors.amber,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: StageFonts.tabular,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 24,
+          runSpacing: 10,
+          children: [
+            for (final (label, value) in items)
+              StatTile(label: label, value: value),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _WeekBlock extends StatelessWidget {
   const _WeekBlock({
+    required this.tour,
     required this.week,
     required this.isCurrent,
     required this.open,
@@ -552,8 +748,10 @@ class _WeekBlock extends StatelessWidget {
     required this.onToggle,
   });
 
-  /// Every Show on the Setlist; this week's ones count toward actual miles.
+  /// Every Show on the Setlist; this week's ones of the Tour's Genre count
+  /// toward actual miles (other Genres are cross-training).
   final List<Show> shows;
+  final Tour tour;
   final TourWeek week;
   final bool isCurrent;
   final bool open;
@@ -567,20 +765,33 @@ class _WeekBlock extends StatelessWidget {
     final active = week.shows.where((s) => !s.skipped).toList();
     final logged = active.where((s) => done.containsKey(s.id)).length;
     final all = active.length;
-    // Planned vs. actual: every Show run this week counts, planned or not.
-    final weekShows = shows.where((s) => week.contains(s.date)).toList();
+    // Planned vs. actual: every Show of the Tour's Genre this week counts,
+    // planned or not.
+    final weekShows = shows
+        .where((s) => week.contains(s.date) && countsForTour(tour, s))
+        .toList();
     final actualMiles = weekShows.fold(0.0, (a, s) => a + s.distanceMiles);
+    final actualSeconds = weekShows.fold(0, (a, s) => a + s.durationSeconds);
     final hasActual = weekShows.isNotEmpty;
+    final isRun = tour.sport.isRun;
     final past = week.endDate.isBefore(today());
     final numberStyle = theme.textTheme.headlineLarge?.copyWith(
       color: past && !isCurrent ? StageColors.textMuted : color,
       fontFeatures: StageFonts.tabular,
     );
     // Rounded to the half mile: it's a target, not a measurement.
-    final plannedText = formatMiles((week.plannedMiles * 2).round() / 2);
-    final milesText = hasActual
-        ? '${formatMiles(actualMiles, withUnit: false)} / $plannedText'
-        : plannedText;
+    final plannedText = isRun
+        ? formatMiles((week.plannedMiles * 2).round() / 2)
+        : weekPlanText(tour, week);
+    final actualText = isRun
+        ? formatMiles(actualMiles, withUnit: false)
+        : tourVolumeText(
+            tour,
+            miles: actualMiles,
+            seconds: actualSeconds,
+            withUnit: tour.sport.volume == TourVolume.time,
+          );
+    final milesText = hasActual ? '$actualText / $plannedText' : plannedText;
     final loggedText = '$logged of $all logged';
 
     return Container(
@@ -639,11 +850,7 @@ class _WeekBlock extends StatelessWidget {
                       Text.rich(
                         TextSpan(
                           children: [
-                            if (hasActual)
-                              TextSpan(
-                                text:
-                                    '${formatMiles(actualMiles, withUnit: false)} / ',
-                              ),
+                            if (hasActual) TextSpan(text: '$actualText / '),
                             TextSpan(
                               text: plannedText,
                               style: hasActual
@@ -654,7 +861,12 @@ class _WeekBlock extends StatelessWidget {
                             ),
                           ],
                         ),
-                        semanticsLabel: hasActual
+                        semanticsLabel: !isRun
+                            ? hasActual
+                                  ? '${tourVolumeText(tour, miles: actualMiles, seconds: actualSeconds)} of '
+                                        '$plannedText planned'
+                                  : '$plannedText planned'
+                            : hasActual
                             ? '${formatMiles(actualMiles)} of '
                                   '${formatMiles(week.plannedMiles)} planned'
                             : '${formatMiles(week.plannedMiles)} planned',
@@ -706,7 +918,8 @@ class _WeekBlock extends StatelessWidget {
           ),
           if (open) ...[
             const Divider(height: 1),
-            for (final s in week.shows) _DayRow(show: s, logged: done[s.id]),
+            for (final s in week.shows)
+              _DayRow(tour: tour, show: s, logged: done[s.id]),
             const SizedBox(height: 6),
           ],
         ],
@@ -730,7 +943,8 @@ const _loggedStyle = TextStyle(
 const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 class _DayRow extends StatelessWidget {
-  const _DayRow({required this.show, required this.logged});
+  const _DayRow({required this.tour, required this.show, required this.logged});
+  final Tour tour;
   final PlannedShow show;
   final Show? logged;
 
@@ -743,15 +957,23 @@ class _DayRow extends StatelessWidget {
     final muted = missed ? StageColors.textMuted : StageColors.text;
     final ran = logged;
     final moved = show.rescheduledFrom;
+    final sport = show.sportIn(tour);
     final String subline;
-    if (ran != null) {
+    if (ran != null && ran.sport != Sport.run) {
+      subline = [
+        '${doneVerb(ran.sport)} ${showHeadlineAmount(ran)}',
+        ?showPaceText(ran),
+      ].join(' · ');
+    } else if (ran != null) {
       subline =
           'Ran ${formatMiles(ran.distanceMiles)} · '
           '${formatPace(ran.paceSecondsPerMile)}';
     } else if (skipped) {
       subline = 'Skipped';
     } else {
-      final venue = show.venue == Venue.studio ? 'Studio Session' : 'Live Show';
+      final venue = tour.sport.isRun
+          ? (show.venue == Venue.studio ? 'Studio Session' : 'Live Show')
+          : venueLine(sport, show.venue);
       subline = moved == null
           ? venue
           : '$venue · moved from ${_dayNames[moved.weekday - 1]}';
@@ -795,7 +1017,9 @@ class _DayRow extends StatelessWidget {
           builder: (context, constraints) {
             // At large text sizes the miles move under the title so its words
             // stay whole.
-            final milesText = formatMiles(show.distanceMiles);
+            final milesText = tour.sport.isRun
+                ? formatMiles(show.distanceMiles)
+                : plannedAmountText(sport, show);
             final room =
                 constraints.maxWidth -
                 dayWidth -
@@ -825,8 +1049,9 @@ class _DayRow extends StatelessWidget {
                   ),
                 ),
                 Icon(
-                  workoutIcon(show.workoutType),
+                  plannedIcon(tour, show),
                   size: 20,
+                  semanticLabel: tour.sport.isTriathlon ? sport.label : null,
                   color: show.workoutType == WorkoutType.long || show.isRace
                       ? StageColors.amber
                       : muted,

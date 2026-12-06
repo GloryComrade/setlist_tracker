@@ -9,13 +9,17 @@ import '../../data/providers.dart';
 import '../../logic/calendar.dart';
 import '../../logic/show_math.dart';
 import '../../logic/spoken.dart';
+import '../../logic/sport_format.dart';
+import '../../logic/tour_format.dart';
 import '../../logic/tour_logging.dart';
 import '../../models/enums.dart';
 import '../../models/show.dart';
+import '../../models/sport.dart';
 import '../../models/tour.dart';
 import '../../theme/app_theme.dart';
 import '../records/gold_disc.dart';
 import '../tour/tour_widgets.dart';
+import '../widgets/sport_glyph.dart';
 import '../widgets/stage_widgets.dart';
 
 /// "Now" for The Calendar. Tests pin it to a fixed day.
@@ -150,6 +154,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 ),
                 firstWeekday: calendarFirstWeekday(tour),
                 hasTour: tour != null,
+                tour: tour,
                 onDay: _openDay,
               ),
             ),
@@ -315,11 +320,15 @@ class _MonthPage extends StatelessWidget {
     required this.firstWeekday,
     required this.hasTour,
     required this.onDay,
+    this.tour,
   });
 
   final CalendarMonth month;
   final int firstWeekday;
   final bool hasTour;
+
+  /// The active Tour: its Genre sets the units and what counts.
+  final Tour? tour;
   final ValueChanged<DateTime> onDay;
 
   @override
@@ -339,7 +348,15 @@ class _MonthPage extends StatelessWidget {
             final totalsWidth =
                 [
                   measureTextWidth(context, '00.0', _totalStyle),
-                  measureTextWidth(context, '/ 00.5 mi', _plannedStyle),
+                  measureTextWidth(
+                    context,
+                    switch (tour?.sport.volume) {
+                      TourVolume.time => '/ 10 h 30 min',
+                      TourVolume.yards => '/ 10,000 yd',
+                      _ => '/ 00.5 mi',
+                    },
+                    _plannedStyle,
+                  ),
                   measureTextWidth(context, 'REST', _restStyle),
                 ].fold(0.0, math.max) +
                 6;
@@ -384,12 +401,21 @@ class _MonthPage extends StatelessWidget {
                 for (final w in month.weeks)
                   _WeekRow(
                     week: w,
+                    tour: tour,
                     cellWidth: cellWidth,
                     totalsWidth: sideTotals ? totalsWidth : null,
                     onDay: onDay,
                   ),
                 const SizedBox(height: 16),
-                _Legend(hasTour: hasTour),
+                _Legend(
+                  hasTour: hasTour,
+                  finale: tour?.sport.finale ?? 'Opening Night',
+                  crossTraining: month.weeks.any(
+                    (w) => w.days.any(
+                      (d) => d.inMonth && d.crossTraining.isNotEmpty,
+                    ),
+                  ),
+                ),
               ],
             );
           },
@@ -405,9 +431,11 @@ class _WeekRow extends StatelessWidget {
     required this.cellWidth,
     required this.totalsWidth,
     required this.onDay,
+    this.tour,
   });
 
   final CalendarWeek week;
+  final Tour? tour;
   final double cellWidth;
 
   /// Null when the totals go under the row instead of beside it.
@@ -417,7 +445,7 @@ class _WeekRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tw = week.tourWeek;
-    final miles = weekMilesText(week);
+    final miles = weekMilesText(week, tour: tour);
     final showTotals = tw != null || week.doneMiles > 0;
     final rest = tw?.isRestStop ?? false;
     final side = totalsWidth != null;
@@ -427,7 +455,7 @@ class _WeekRow extends StatelessWidget {
             label: [
               if (tw != null) 'Week ${tw.number}, ${tw.phase.label}',
               if (rest) 'Rest Stop',
-              spokenWeekMiles(week),
+              spokenWeekMiles(week, tour: tour),
             ].join('. '),
             child: ExcludeSemantics(
               child: side
@@ -485,6 +513,7 @@ class _WeekRow extends StatelessWidget {
             width: cellWidth,
             child: _DayCell(
               day: d,
+              tour: tour,
               width: cellWidth,
               onTap: () => onDay(d.date),
             ),
@@ -543,17 +572,28 @@ class _WeekRow extends StatelessWidget {
 }
 
 class _DayCell extends StatelessWidget {
-  const _DayCell({required this.day, required this.width, required this.onTap});
+  const _DayCell({
+    required this.day,
+    required this.width,
+    required this.onTap,
+    this.tour,
+  });
 
   final CalendarDay day;
+  final Tour? tour;
   final double width;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(1);
+    final t = tour;
+    final genre = t != null && !t.sport.isRun;
+    final counted = day.counted;
     final marks = <Widget>[
-      for (final s in day.shows.take(2)) _VenueDot(venue: s.venue),
+      for (final s in counted.take(2)) _VenueDot(venue: s.venue),
+      // Other Genres than the Tour's: one quiet mark, never a venue color.
+      if (day.crossTraining.isNotEmpty) const _CrossTrainingMark(),
       for (final p in day.plans.take(2)) _PlanMark(plan: p, missed: day.isPast),
       if (day.goldRecord) const GoldDisc(size: 12),
       if (day.openingNight)
@@ -571,14 +611,22 @@ class _DayCell extends StatelessWidget {
         .firstWhere((_) => true, orElse: () => null);
     final String? milesText;
     final Color milesColor;
-    if (day.shows.isNotEmpty) {
-      milesText = formatMiles(_round1(day.loggedMiles), withUnit: false);
+    if (counted.isNotEmpty) {
+      milesText = genre
+          ? _compact(t, day.loggedMiles, day.loggedSeconds)
+          : formatMiles(_round1(day.loggedMiles), withUnit: false);
       milesColor = StageColors.amber;
     } else if (pending.isNotEmpty) {
-      milesText = formatMiles(
-        pending.fold(0.0, (a, p) => a + p.plan.distanceMiles),
-        withUnit: false,
-      );
+      milesText = genre
+          ? _compact(
+              t,
+              pending.fold(0.0, (a, p) => a + p.plan.distanceMiles),
+              pending.fold(0, (a, p) => a + (p.plan.plannedDurationSeconds ?? 0)),
+            )
+          : formatMiles(
+              pending.fold(0.0, (a, p) => a + p.plan.distanceMiles),
+              withUnit: false,
+            );
       milesColor = StageColors.textMuted;
     } else {
       milesText = null;
@@ -586,6 +634,10 @@ class _DayCell extends StatelessWidget {
     }
     final label = firstPlan == null
         ? null
+        : firstPlan.plan.isRace
+        ? day.finale
+        : t != null && t.sport.isTriathlon
+        ? firstPlan.sport.label
         : calendarShortLabel(firstPlan.plan.workoutType);
     final big =
         firstPlan != null &&
@@ -675,6 +727,40 @@ class _DayCell extends StatelessWidget {
 
 double _round1(double v) => (v * 10).round() / 10;
 
+/// A day's amount small enough for a square: "1.6k" yards, "45m", "1h30".
+String? _compact(Tour tour, double miles, int seconds) {
+  switch (tour.sport.volume) {
+    case TourVolume.miles:
+      return miles <= 0 ? null : formatMiles(_round1(miles), withUnit: false);
+    case TourVolume.yards:
+      final yd = yardsFromMiles(miles);
+      if (yd <= 0) return null;
+      return yd >= 1000 ? '${(yd / 100).round() / 10}k' : '$yd';
+    case TourVolume.time:
+      final m = (seconds / 60).round();
+      if (m <= 0) return null;
+      if (m < 60) return '${m}m';
+      final r = m % 60;
+      return r == 0 ? '${m ~/ 60}h' : '${m ~/ 60}h${r.toString().padLeft(2, '0')}';
+  }
+}
+
+/// A Show of another Genre than the Tour's: a small hollow square in grey,
+/// so it reads as there but not part of the plan.
+class _CrossTrainingMark extends StatelessWidget {
+  const _CrossTrainingMark();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 8,
+    height: 8,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(2),
+      border: Border.all(color: StageColors.textMuted, width: 1.5),
+    ),
+  );
+}
+
 /// A logged Show: a dot in its venue's mark.
 class _VenueDot extends StatelessWidget {
   const _VenueDot({required this.venue});
@@ -720,8 +806,16 @@ class _PlanMark extends StatelessWidget {
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend({required this.hasTour});
+  const _Legend({
+    required this.hasTour,
+    this.finale = 'Opening Night',
+    this.crossTraining = false,
+  });
   final bool hasTour;
+  final String finale;
+
+  /// The month has Shows of other Genres than the Tour's.
+  final bool crossTraining;
 
   @override
   Widget build(BuildContext context) {
@@ -769,8 +863,10 @@ class _Legend extends StatelessWidget {
                 size: 14,
                 color: StageColors.amber,
               ),
-              'Opening Night',
+              finale,
             ),
+            if (crossTraining)
+              item(const _CrossTrainingMark(), 'Cross-training'),
           ],
           item(const GoldDisc(size: 12), 'Gold Record'),
         ],
@@ -792,10 +888,15 @@ class _DaySheet extends ConsumerStatefulWidget {
 class _DaySheetState extends ConsumerState<_DaySheet> {
   String? _saving;
 
-  Future<void> _doneAsPlanned(PlannedShow p) async {
+  Future<void> _doneAsPlanned(PlannedShow p, Sport sport) async {
     setState(() => _saving = p.id);
     final now = ref.read(calendarClockProvider)();
-    final show = showFromPlan(p, id: const Uuid().v4(), now: now);
+    final show = showFromPlan(
+      p,
+      id: const Uuid().v4(),
+      now: now,
+      sport: sport,
+    );
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(showRepositoryProvider).save(show);
@@ -870,13 +971,13 @@ class _DaySheetState extends ConsumerState<_DaySheet> {
                 runSpacing: 6,
                 children: [
                   if (day.openingNight)
-                    const _Flag(
-                      mark: Icon(
+                    _Flag(
+                      mark: const Icon(
                         Icons.confirmation_number,
                         size: 18,
                         color: StageColors.amber,
                       ),
-                      text: 'Opening Night',
+                      text: day.finale,
                     ),
                   if (day.goldRecord)
                     const _Flag(
@@ -899,16 +1000,21 @@ class _DaySheetState extends ConsumerState<_DaySheet> {
                 canLog:
                     !p.done &&
                     !p.skipped &&
-                    canLogAsPlanned(p.plan) &&
+                    canLogAsPlanned(p.plan, sport: p.sport) &&
                     !p.plan.date.isAfter(today),
-                onDone: _saving == null ? () => _doneAsPlanned(p.plan) : null,
+                onDone: _saving == null
+                    ? () => _doneAsPlanned(p.plan, p.sport)
+                    : null,
               ),
               const SizedBox(height: 10),
             ],
             for (final s in [
               ...day.shows.where((s) => linked.contains(s.id)),
               ...extraShows,
-            ]) ...[_ShowRow(show: s), const SizedBox(height: 10)],
+            ]) ...[
+              _ShowRow(show: s, crossTraining: day.crossTraining.contains(s)),
+              const SizedBox(height: 10),
+            ],
           ],
         ),
       ),
@@ -1007,11 +1113,15 @@ class _EntryTile extends StatelessWidget {
 }
 
 class _ShowRow extends StatelessWidget {
-  const _ShowRow({required this.show});
+  const _ShowRow({required this.show, this.crossTraining = false});
   final Show show;
+
+  /// Another Genre than the Tour's: shown, not counted.
+  final bool crossTraining;
 
   @override
   Widget build(BuildContext context) {
+    if (show.sport != Sport.run || crossTraining) return _genre(context);
     final parts = [
       formatMiles(show.distanceMiles),
       if (show.paceSecondsPerMile != null) formatPace(show.paceSecondsPerMile),
@@ -1030,6 +1140,39 @@ class _ShowRow extends StatelessWidget {
       subtitle: parts.join(' · '),
       subtitleColor: StageColors.amber,
       spoken: spokenShow(show),
+      onTap: () => context.push('/show/${show.id}'),
+    );
+  }
+}
+
+extension on _ShowRow {
+  Widget _genre(BuildContext context) {
+    final parts = [
+      ?showDistanceText(show),
+      ?showPaceText(show),
+      if (show.durationSeconds > 0) formatDuration(show.durationSeconds),
+    ];
+    return _EntryTile(
+      leading: VenueStub(
+        venue: show.venue,
+        width: 40,
+        height: 40,
+        markWidth: 4,
+        borderRadius: BorderRadius.circular(10),
+        child: SportGlyph(
+          show.sport,
+          color: crossTraining ? StageColors.textMuted : markFor(show.venue),
+          size: 20,
+          label: show.sportLabel,
+        ),
+      ),
+      title: crossTraining
+          ? '${show.sportLabel} · Cross-training'
+          : '${show.sportLabel} · ${show.venue.label}',
+      subtitle: parts.join(' · '),
+      subtitleColor: crossTraining ? StageColors.textMuted : StageColors.amber,
+      spoken:
+          '${crossTraining ? 'Cross-training. ' : ''}${spokenShow(show)}',
       onTap: () => context.push('/show/${show.id}'),
     );
   }
@@ -1056,13 +1199,20 @@ class _PlanRow extends StatelessWidget {
     final big = p.workoutType == WorkoutType.long || p.isRace;
     final moved = p.rescheduledFrom;
     final String subtitle;
+    final run = entry.sport == Sport.run;
     if (entry.done) {
-      subtitle = 'Done · ran ${formatMiles(entry.logged!.distanceMiles)}';
+      subtitle = run
+          ? 'Done · ran ${formatMiles(entry.logged!.distanceMiles)}'
+          : 'Done · ${doneVerb(entry.sport).toLowerCase()} '
+                '${showHeadlineAmount(entry.logged!)}';
     } else if (entry.skipped) {
       subtitle = 'Skipped';
     } else {
       subtitle = [
-        '${formatMiles(p.distanceMiles)} planned',
+        run
+            ? '${formatMiles(p.distanceMiles)} planned'
+            : '${entry.sport.label} ${plannedAmountText(entry.sport, p)} '
+                  'planned',
         p.venue.label,
         if (moved != null) 'moved from ${_dayShort[moved.weekday - 1]}',
       ].join(' · ');
@@ -1084,7 +1234,7 @@ class _PlanRow extends StatelessWidget {
           ),
         ),
         child: Icon(
-          workoutIcon(p.workoutType),
+          run ? workoutIcon(p.workoutType) : sportIcon(entry.sport),
           size: 20,
           color: big ? StageColors.amber : StageColors.text,
         ),
@@ -1099,9 +1249,12 @@ class _PlanRow extends StatelessWidget {
           : null,
       subtitle: subtitle,
       subtitleColor: entry.done ? StageColors.amber : StageColors.textMuted,
-      spoken:
-          'Tour date: ${p.title}, ${spokenMiles(p.distanceMiles)}, '
-          '${p.venue.label}, $status',
+      spoken: run
+          ? 'Tour date: ${p.title}, ${spokenMiles(p.distanceMiles)}, '
+                '${p.venue.label}, $status'
+          : 'Tour date: ${p.title}, ${entry.sport.label} '
+                '${plannedAmountText(entry.sport, p)}, ${p.venue.label}, '
+                '$status',
       trailing: entry.done
           ? const Icon(Icons.check_circle, color: StageColors.amber, size: 22)
           : null,

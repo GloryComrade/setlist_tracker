@@ -4,10 +4,13 @@ library;
 
 import '../models/enums.dart';
 import '../models/show.dart';
+import '../models/sport.dart';
 import '../models/tour.dart';
 import 'gold_records.dart';
 import 'show_math.dart';
 import 'spoken.dart';
+import 'sport_format.dart';
+import 'tour_format.dart';
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 DateTime _addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
@@ -56,9 +59,12 @@ List<DateTime> calendarMonths({
 
 /// A run on the Tour Schedule as it stands on the Calendar.
 class CalendarPlan {
-  const CalendarPlan({required this.plan, this.logged});
+  const CalendarPlan({required this.plan, this.logged, this.sport = Sport.run});
 
   final PlannedShow plan;
+
+  /// The plan's Genre (a running Tour's are Runs).
+  final Sport sport;
 
   /// The Show logged for it, by the same rule as the Tour tab's checkmarks.
   final Show? logged;
@@ -80,7 +86,28 @@ class CalendarDay {
     required this.plans,
     required this.goldRecord,
     required this.openingNight,
+    this.crossTraining = const [],
+    this.finale = 'Opening Night',
   });
+
+  /// Shows of other Genres than the Tour's: on the square as a quiet mark,
+  /// never counted in the Tour's numbers. Empty without a Tour.
+  final List<Show> crossTraining;
+
+  /// "Opening Night", or "Closing Night" for a Residency.
+  final String finale;
+
+  /// The Shows that count: everything without a Tour, the Tour's own Genre
+  /// with one.
+  List<Show> get counted => crossTraining.isEmpty
+      ? shows
+      : [
+          for (final s in shows)
+            if (!crossTraining.contains(s)) s,
+        ];
+
+  /// Time logged by the Shows that count.
+  int get loggedSeconds => counted.fold(0, (a, s) => a + s.durationSeconds);
 
   final DateTime date;
 
@@ -101,7 +128,7 @@ class CalendarDay {
   final bool goldRecord;
   final bool openingNight;
 
-  double get loggedMiles => shows.fold(0.0, (a, s) => a + s.distanceMiles);
+  double get loggedMiles => counted.fold(0.0, (a, s) => a + s.distanceMiles);
 
   /// Planned runs still to do (not done, not skipped).
   List<CalendarPlan> get pending =>
@@ -119,8 +146,12 @@ class CalendarWeek {
 
   DateTime get start => days.first.date;
 
-  /// Every Show logged in the seven days, planned or not.
+  /// Every Show logged in the seven days, planned or not (with a Tour, only
+  /// its own Genre: cross-training doesn't count).
   double get doneMiles => days.fold(0.0, (a, d) => a + d.loggedMiles);
+
+  /// Time logged in the seven days, by the same rule.
+  int get doneSeconds => days.fold(0, (a, d) => a + d.loggedSeconds);
 
   /// The Tour's planned miles, or null outside the Tour.
   double? get plannedMiles => tourWeek?.plannedMiles;
@@ -169,7 +200,9 @@ CalendarMonth buildCalendarMonth(
     for (final p in tour.allShows) {
       plansByDay
           .putIfAbsent(_day(p.date), () => [])
-          .add(CalendarPlan(plan: p, logged: done[p.id]));
+          .add(
+            CalendarPlan(plan: p, logged: done[p.id], sport: p.sportIn(tour)),
+          );
     }
   }
   final todayDay = _day(today);
@@ -193,6 +226,13 @@ CalendarMonth buildCalendarMonth(
             plans: plansByDay[d] ?? const [],
             goldRecord: goldDays.contains(d),
             openingNight: tour != null && _sameDay(tour.raceDate, d),
+            crossTraining: tour == null
+                ? const []
+                : [
+                    for (final s in byDay[d] ?? const <Show>[])
+                      if (!tour.counts(s.sport)) s,
+                  ],
+            finale: tour?.sport.finale ?? 'Opening Night',
           );
         }(),
     ];
@@ -266,7 +306,7 @@ String calendarMonthTitle(DateTime month) =>
 String spokenCalendarDay(CalendarDay day) {
   final parts = <String>[];
   if (day.isToday) parts.add('today');
-  if (day.openingNight) parts.add('Opening Night');
+  if (day.openingNight) parts.add(day.finale);
   final linked = <String>{};
   for (final p in day.plans) {
     final status = p.done
@@ -278,16 +318,26 @@ String spokenCalendarDay(CalendarDay day) {
         : p.plan.rescheduledFrom != null
         ? 'moved from ${_weekdays[p.plan.rescheduledFrom!.weekday - 1]}'
         : null;
+    final amount = p.sport == Sport.run
+        ? spokenMiles(p.plan.distanceMiles)
+        : '${p.sport.label} ${plannedAmountText(p.sport, p.plan)}';
     parts.add(
-      '${p.plan.title} ${spokenMiles(p.plan.distanceMiles)} planned'
+      '${p.plan.title} $amount planned'
       '${status == null ? '' : ', $status'}',
     );
     if (p.logged != null) linked.add(p.logged!.id);
   }
   for (final s in day.shows) {
     if (linked.contains(s.id)) continue;
+    if (day.crossTraining.contains(s)) {
+      parts.add('${s.sportLabel}, cross-training');
+      continue;
+    }
     parts.add(
-      '${s.workoutType.label}, ${s.venue.label}, ${spokenMiles(s.distanceMiles)}',
+      s.sport == Sport.run
+          ? '${s.workoutType.label}, ${s.venue.label}, '
+                '${spokenMiles(s.distanceMiles)}'
+          : '${s.sportLabel}, ${s.venue.label}, ${showHeadlineAmount(s)}',
     );
   }
   if (day.goldRecord) parts.add('Gold Record');
@@ -298,7 +348,22 @@ String spokenCalendarDay(CalendarDay day) {
 /// "12.4" and "18 mi" for a Tour week ("12.4 / 18 mi"), "12.4 mi" outside
 /// the Tour. A Tour week with nothing logged yet is just its plan: no "0".
 /// Planned miles round to the half mile like the Tour tab: they're a target.
-({String? done, String? planned}) weekMilesText(CalendarWeek w) {
+({String? done, String? planned}) weekMilesText(CalendarWeek w, {Tour? tour}) {
+  if (tour != null && !tour.sport.isRun && w.tourWeek != null) {
+    final tw = w.tourWeek!;
+    final nothing = w.doneMiles == 0 && w.doneSeconds == 0;
+    return (
+      done: nothing
+          ? null
+          : tourVolumeText(
+              tour,
+              miles: w.doneMiles,
+              seconds: w.doneSeconds,
+              withUnit: tour.sport.volume == TourVolume.time,
+            ),
+      planned: weekPlanText(tour, tw),
+    );
+  }
   final planned = w.plannedMiles;
   return (
     done: planned != null && w.doneMiles == 0
@@ -309,7 +374,17 @@ String spokenCalendarDay(CalendarDay day) {
 }
 
 /// Spoken week total: "12.4 miles of 18 miles planned".
-String spokenWeekMiles(CalendarWeek w) {
+String spokenWeekMiles(CalendarWeek w, {Tour? tour}) {
+  if (tour != null && !tour.sport.isRun && w.tourWeek != null) {
+    final plan = weekPlanText(tour, w.tourWeek!);
+    if (w.doneMiles == 0 && w.doneSeconds == 0) return '$plan planned';
+    final done = tourVolumeText(
+      tour,
+      miles: w.doneMiles,
+      seconds: w.doneSeconds,
+    );
+    return '$done of $plan planned';
+  }
   final planned = w.plannedMiles;
   final done = spokenMiles(w.doneMiles);
   if (planned == null) return done;
@@ -337,8 +412,9 @@ String? openingNightCountdown(Tour tour, DateTime today) {
     tour.raceDate.month,
     tour.raceDate.day,
   ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+  final finale = tour.sport.finale;
   if (days < 0) return null;
-  if (days == 0) return 'Opening Night is today';
-  if (days == 1) return '1 day to Opening Night';
-  return '$days days to Opening Night';
+  if (days == 0) return '$finale is today';
+  if (days == 1) return '1 day to $finale';
+  return '$days days to $finale';
 }
