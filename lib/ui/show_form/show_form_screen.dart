@@ -158,10 +158,9 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
       if (plan != null) _fillFromPlan(plan);
     } else {
       // A blank Show starts on the Genre logged last.
-      final shows = await ref.read(showsProvider.future);
       final genres = orderYourGenres(
         ref.read(appSettingsProvider).genres,
-        shows,
+        ref.read(showsProvider).value ?? const [],
       );
       _sport = genres.first;
       _venue = onlyVenue(_sport);
