@@ -523,6 +523,9 @@ void main() {
       tester,
     ) async {
       await pump(tester, initial: '/tour/book', realBooking: true);
+      // Genres: Run is picked on the first card step.
+      await tester.tap(find.byType(StageButton));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Half Marathon'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(StageButton));
