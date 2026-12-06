@@ -111,6 +111,7 @@ class CrewPostCard extends ConsumerWidget {
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             FeelFace(s.feel),
                           ],
                         ),
