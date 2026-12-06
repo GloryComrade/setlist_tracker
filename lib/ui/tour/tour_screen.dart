@@ -292,9 +292,8 @@ String _genreGoal(Tour tour) {
   return '${tour.raceLabel} · $amount';
 }
 
-String _thousands(int n) => n
-    .toString()
-    .replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+String _thousands(int n) =>
+    n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
 /// "3:45" for a marathon goal time.
 String _hm(int? seconds) {
@@ -355,7 +354,7 @@ class _Header extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: WholeWordsText(
+                  child: _TourTitle(
                     tour.name.toUpperCase(),
                     style: theme.textTheme.displayMedium?.copyWith(
                       color: Colors.white,
@@ -606,14 +605,18 @@ class _GenrePacesCard extends StatelessWidget {
   };
 
   static String _feel(Sport s) => switch (s) {
-    Sport.ride => 'Riding by feel: easy rides should be chatty. Add a recent '
-        'average speed to get targets.',
-    Sport.swim => 'Swimming by feel: easy swims should feel smooth and long. '
-        'Swim a 500 yd test to get paces.',
-    Sport.row => 'Rowing by feel: steady rows at a rate you could hold all '
-        'day. Add a 2K split to get targets.',
-    _ => 'Going by feel: easy days should be conversational. Add your usual '
-        'pace to get targets.',
+    Sport.ride =>
+      'Riding by feel: easy rides should be chatty. Add a recent '
+          'average speed to get targets.',
+    Sport.swim =>
+      'Swimming by feel: easy swims should feel smooth and long. '
+          'Swim a 500 yd test to get paces.',
+    Sport.row =>
+      'Rowing by feel: steady rows at a rate you could hold all '
+          'day. Add a 2K split to get targets.',
+    _ =>
+      'Going by feel: easy days should be conversational. Add your usual '
+          'pace to get targets.',
   };
 
   @override
@@ -1105,4 +1108,34 @@ class _DayRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The Tour's name on the poster. Long words like RESIDENCY or CENTURY step
+/// the poster type down until the widest word fits, rather than breaking it
+/// mid-word. Names that already fit keep the poster size.
+class _TourTitle extends StatelessWidget {
+  const _TourTitle(this.text, {this.style});
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      var fitted = style;
+      final size = DefaultTextStyle.of(context).style.merge(style).fontSize;
+      if (size != null && constraints.maxWidth.isFinite) {
+        final widest = text
+            .split(RegExp(r'\s+'))
+            .where((w) => w.isNotEmpty)
+            .map((w) => measureTextWidth(context, w, style))
+            .fold(0.0, math.max);
+        if (widest > constraints.maxWidth) {
+          fitted = style?.copyWith(
+            fontSize: size * 0.98 * constraints.maxWidth / widest,
+          );
+        }
+      }
+      return WholeWordsText(text, style: fitted);
+    },
+  );
 }

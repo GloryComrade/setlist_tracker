@@ -820,8 +820,7 @@ class _BookTourScreenState extends ConsumerState<BookTourScreen> {
   /// The first screen: a card for each Tour type.
   (String, String?, Widget) _genreIntro() => (
     'What is this Tour for?',
-    'Pick a Genre. Every one gets its own plan, from Rehearsals to the big '
-        'night.',
+    'Each Genre gets its own plan, from Rehearsals to the big night.',
     _GenreGrid(
       selected: _sport,
       onPick: (t) => setState(() {
@@ -2016,8 +2015,8 @@ class _GenreGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      // Two cards a row on a phone; one when large text would squeeze the
-      // names (and three on wide screens).
+      // Two cards a row on a phone, even at 150% text; one when the names
+      // would no longer fit (and three on wide screens).
       const gap = 10.0;
       final nameStyle = const TextStyle(
         fontWeight: FontWeight.w700,
@@ -2029,23 +2028,35 @@ class _GenreGrid extends StatelessWidget {
       final width = constraints.maxWidth;
       final columns = width >= 560
           ? 3
-          : (width - gap) / 2 >= widest + 32 + 70
+          : (width - gap) / 2 - 24 >= widest + 16
           ? 2
           : 1;
-      final cardWidth = (width - gap * (columns - 1)) / columns;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
+      const all = TourSport.values;
+      // Rows of equal-height cards, so a row never looks ragged.
+      return Column(
         children: [
-          for (final t in TourSport.values)
-            SizedBox(
-              width: cardWidth,
-              child: _GenreCard(
-                sport: t,
-                selected: selected == t,
-                onTap: () => onPick(t),
+          for (var i = 0; i < all.length; i += columns) ...[
+            if (i > 0) const SizedBox(height: gap),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var j = i; j < i + columns; j++) ...[
+                    if (j > i) const SizedBox(width: gap),
+                    Expanded(
+                      child: j < all.length
+                          ? _GenreCard(
+                              sport: all[j],
+                              selected: selected == all[j],
+                              onTap: () => onPick(all[j]),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
               ),
             ),
+          ],
         ],
       );
     },
@@ -2087,7 +2098,7 @@ class _GenreCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 112),
+            constraints: const BoxConstraints(minHeight: 104),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
               child: Column(
@@ -2106,7 +2117,9 @@ class _GenreCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  WholeWordsText(
+                  // Plain Text: the grid sizes rows by intrinsic height.
+                  // The grid already keeps a column wide enough for names.
+                  Text(
                     sport.label,
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,

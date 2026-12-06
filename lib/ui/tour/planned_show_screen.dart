@@ -116,8 +116,7 @@ class _PlannedShowScreenState extends ConsumerState<PlannedShowScreen> {
                   if (p.venue == Venue.studio && sport.hasTracks) ...[
                     const SizedBox(height: 12),
                     _MachineSettings(show: p, sport: sport),
-                  ] else if (p.venue == Venue.studio &&
-                      sport == Sport.row) ...[
+                  ] else if (p.venue == Venue.studio && sport == Sport.row) ...[
                     const SizedBox(height: 12),
                     _RowerSettings(show: p),
                   ],
@@ -262,7 +261,8 @@ extension on _Hero {
           ('Pace', 'By feel'),
       if (show.climbFeet != null && show.climbFeet! > 0)
         ('Climb ft', '${show.climbFeet}'),
-      if (secs != null) (sport.hasDistance ? 'About' : 'Time', formatDuration(secs)),
+      if (secs != null)
+        (sport.hasDistance ? 'About' : 'Time', formatDuration(secs)),
     ];
     return PosterSurface(
       mark: show.isRace ? StageColors.amber : markFor(show.venue),
@@ -388,21 +388,18 @@ class _MachineSettings extends StatelessWidget {
     if (tracks.isEmpty) {
       return SectionCard(
         title: 'Machine settings',
-        child: Text(
-          switch (sport) {
-            Sport.ride =>
-              'Ride the trainer at a speed that feels chatty. Add a recent '
-                  'average speed to the Tour to get exact speeds.',
-            Sport.walk =>
-              'Set the belt to a brisk, comfortable walk at 1% incline. Add '
-                  'your usual pace to the Tour to get exact speeds.',
-            _ =>
-              'Set the belt to a speed that feels conversational, at 1% '
-                  'incline. Add a race or goal time to the Tour to get exact '
-                  'speeds.',
-          },
-          style: const TextStyle(color: StageColors.textMuted),
-        ),
+        child: Text(switch (sport) {
+          Sport.ride =>
+            'Ride the trainer at a speed that feels chatty. Add a recent '
+                'average speed to the Tour to get exact speeds.',
+          Sport.walk =>
+            'Set the belt to a brisk, comfortable walk at 1% incline. Add '
+                'your usual pace to the Tour to get exact speeds.',
+          _ =>
+            'Set the belt to a speed that feels conversational, at 1% '
+                'incline. Add a race or goal time to the Tour to get exact '
+                'speeds.',
+        }, style: const TextStyle(color: StageColors.textMuted)),
       );
     }
     const head = TextStyle(

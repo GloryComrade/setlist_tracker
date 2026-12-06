@@ -50,7 +50,10 @@ IconData plannedIcon(Tour tour, PlannedShow p) {
 String venueLine(Sport s, Venue v) {
   if (s == Sport.run) return v.label;
   final name = v == Venue.studio ? s.studio : s.live;
-  return name == null ? v.label : '${v.label} · $name';
+  // "Studio Session · Studio" says it twice: the session is enough.
+  return name == null || v.label.startsWith(name)
+      ? v.label
+      : '${v.label} · $name';
 }
 
 /// "Ran", "Rode", "Swam" in front of what was logged.
@@ -152,8 +155,10 @@ class TourStrip extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 1.5),
                         child: FractionallySizedBox(
-                          heightFactor: (0.25 + 0.75 * volume(w) / most)
-                              .clamp(0.25, 1.0),
+                          heightFactor: (0.25 + 0.75 * volume(w) / most).clamp(
+                            0.25,
+                            1.0,
+                          ),
                           alignment: Alignment.bottomCenter,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
