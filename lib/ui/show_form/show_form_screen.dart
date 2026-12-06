@@ -10,8 +10,11 @@ import '../../data/gps/live_recorder.dart';
 import '../../data/health/health_save.dart';
 import '../../data/providers.dart';
 import '../../data/settings/app_settings.dart';
+import '../../data/settings/your_genres.dart';
 import '../../logic/gps_math.dart';
 import '../../logic/show_math.dart';
+import '../../logic/spoken.dart';
+import '../../logic/sport_format.dart';
 import '../../logic/tour_logging.dart';
 import '../../models/enums.dart';
 import '../../models/gear.dart';
@@ -19,6 +22,7 @@ import '../../models/gps_track.dart';
 import '../../models/saved_mix.dart';
 import '../../models/show.dart';
 import '../../models/song.dart';
+import '../../models/sport.dart';
 import '../../models/tour.dart';
 import '../../models/track.dart';
 import '../../models/venue_details.dart';
@@ -28,6 +32,7 @@ import '../song_picker/song_picker_sheet.dart';
 import '../widgets/album_art.dart';
 import '../live_show/route_poster.dart';
 import '../widgets/clip_player.dart';
+import '../widgets/genre_chips.dart';
 import '../widgets/stage_widgets.dart';
 import '../widgets/track_editor.dart';
 
@@ -63,6 +68,11 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
   String? _plannedShowId;
 
   // The Basics
+  /// The Genre. New Shows start on the last one logged (Runs for a runner).
+  Sport _sport = Sport.run;
+
+  /// The name of an Other Genre, e.g. "Pickleball".
+  final _sportName = TextEditingController();
   Venue? _venue;
   DateTime _date = DateTime.now();
   WorkoutType _workout = WorkoutType.easy;
@@ -88,8 +98,22 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
   GpsTrack? _gps;
 
   // The Numbers
+  /// Miles, or yards for a swim. Empty for time-only Genres.
   final _distance = TextEditingController();
   final _duration = TextEditingController();
+
+  /// What the distance field said when an existing Show was opened, so an
+  /// edit that doesn't touch it keeps the exact miles saved.
+  String? _loadedDistanceText;
+
+  // The Genre's own numbers (ShowExtras).
+  final _watts = TextEditingController();
+  final _cadence = TextEditingController();
+  final _laps = TextEditingController();
+  final _poolLength = TextEditingController();
+  final _strokeRate = TextEditingController();
+  SwimStroke? _stroke;
+  StrengthFocus? _focus;
 
   // How It Felt
   int _effort = 5;
@@ -132,17 +156,39 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
       final tour = await ref.read(activeTourProvider.future);
       final plan = tour?.showById(widget.plannedShowId!);
       if (plan != null) _fillFromPlan(plan);
+    } else {
+      // A blank Show starts on the Genre logged last.
+      final shows = await ref.read(showsProvider.future);
+      final genres = orderYourGenres(
+        ref.read(appSettingsProvider).genres,
+        shows,
+      );
+      _sport = genres.first;
+      _venue = onlyVenue(_sport);
     }
     if (mounted) setState(() => _loading = false);
   }
 
   void _fill(Show s) {
     _existing = s;
+    _sport = s.sport;
+    _sportName.text = s.sportName ?? '';
     _venue = s.venue;
     _date = s.date;
     _workout = s.workoutType;
-    _distance.text = formatMiles(s.distanceMiles, withUnit: false);
+    _distance.text = _distanceText(s.distanceMiles);
+    _loadedDistanceText = _distance.text;
     _duration.text = formatDuration(s.durationSeconds);
+    final x = s.extras;
+    if (x != null) {
+      _watts.text = _intText(x.avgWatts);
+      _cadence.text = _intText(x.cadence);
+      _laps.text = _intText(x.laps);
+      _poolLength.text = _intText(x.poolLengthYd);
+      _strokeRate.text = _intText(x.strokeRate);
+      _stroke = x.stroke;
+      _focus = x.strengthFocus;
+    }
     _effort = s.effort;
     _feel = s.feel;
     _notes.text = s.notes ?? '';
@@ -183,6 +229,7 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
   void _fillFromRecording(LiveRecording rec) {
     _recording = rec;
     _gps = rec.toTrack();
+    _sport = rec.sport;
     _venue = Venue.live;
     _date = rec.startedAt.toLocal();
     final end = rec.endedAt ?? DateTime.now();
@@ -197,10 +244,13 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
   void _fillFromPlan(PlannedShow p) {
     final planned = showFromPlan(p, id: '', now: DateTime.now());
     _plannedShowId = p.id;
-    _venue = planned.venue;
+    _sport = planned.sport;
+    _venue = genreHasVenue(planned.sport, planned.venue)
+        ? planned.venue
+        : onlyVenue(planned.sport) ?? planned.venue;
     _date = planned.date;
     _workout = planned.workoutType;
-    _distance.text = formatMiles(planned.distanceMiles, withUnit: false);
+    _distance.text = _distanceText(planned.distanceMiles);
     if (planned.durationSeconds > 0) {
       _duration.text = formatDuration(planned.durationSeconds);
     }
@@ -215,9 +265,82 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
   String _numText(double? v) =>
       v == null ? '' : (v == v.roundToDouble() ? '${v.toInt()}' : '$v');
 
+  String _intText(int? v) => v == null ? '' : '$v';
+
+  /// What the distance field shows for [miles]: miles, or whole yards for a
+  /// swim. Empty for time-only Genres and no distance.
+  String _distanceText(double miles, [Sport? sport]) {
+    final s = sport ?? _sport;
+    if (!s.hasDistance || miles <= 0) return '';
+    return s.unit == DistanceUnit.yards
+        ? '${yardsFromMiles(miles)}'
+        : formatMiles(miles, withUnit: false);
+  }
+
+  /// Switches the Genre. Venues it doesn't have, and numbers that belong to
+  /// the old Genre (Tracks, incline, watts, laps...), are let go; nothing
+  /// changes on a Show until it's saved.
+  void _setSport(Sport g) {
+    if (g == _sport) return;
+    final miles = _distanceValue;
+    setState(() {
+      final old = _sport;
+      _sport = g;
+      final only = onlyVenue(g);
+      if (only != null) _venue = only;
+      if (old.unit != g.unit) {
+        _distance.text = miles == null ? '' : _distanceText(miles, g);
+        _loadedDistanceText = null;
+      }
+      if (!g.hasTracks || (old == Sport.ride) != (g == Sport.ride)) {
+        _tracks = g.hasTracks
+            ? [
+                for (final t in _tracks)
+                  g.hasIncline ? t : t.copyWith(inclinePercent: 0),
+              ]
+            : [];
+        _savedMixId = null;
+      }
+      if (!g.hasIncline) _incline.clear();
+      if (g != Sport.ride) {
+        _watts.clear();
+        _cadence.clear();
+      }
+      if (g != Sport.swim) {
+        _laps.clear();
+        _poolLength.clear();
+        _stroke = null;
+      }
+      if (g != Sport.row) _strokeRate.clear();
+      if (g != Sport.strength) _focus = null;
+    });
+  }
+
+  /// A pool swim with laps and a pool length: distance is laps × length.
+  bool get _poolAuto =>
+      _sport == Sport.swim &&
+      _venue == Venue.studio &&
+      (int.tryParse(_laps.text.trim()) ?? 0) > 0 &&
+      (int.tryParse(_poolLength.text.trim()) ?? 0) > 0;
+
+  void _syncPoolDistance() {
+    setState(() {
+      if (!_poolAuto) return;
+      final yd =
+          int.parse(_laps.text.trim()) * int.parse(_poolLength.text.trim());
+      _distance.text = '$yd';
+    });
+  }
+
   @override
   void dispose() {
     for (final c in [
+      _sportName,
+      _watts,
+      _cadence,
+      _laps,
+      _poolLength,
+      _strokeRate,
       _gym,
       _treadmill,
       _incline,
@@ -237,11 +360,30 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
 
   /// True when distance and duration come from the Tracks.
   bool get _autoTotals =>
-      _venue == Venue.studio && _useTrackTotals && _tracks.isNotEmpty;
+      _venue == Venue.studio &&
+      _sport.hasTracks &&
+      _useTrackTotals &&
+      _tracks.isNotEmpty;
 
-  double? get _distanceValue => _autoTotals
-      ? TrackTotals.of(_tracks).distanceMiles
-      : double.tryParse(_distance.text.trim());
+  /// The Show's distance in miles, whatever unit the field is in. 0 for
+  /// time-only Genres (and an Other with no distance); null when it can't be
+  /// read.
+  double? get _distanceValue {
+    if (_autoTotals) return TrackTotals.of(_tracks).distanceMiles;
+    if (!_sport.hasDistance) return 0;
+    final text = _distance.text.trim();
+    final existing = _existing;
+    // Untouched: keep the exact miles saved (the field rounds them).
+    if (existing != null &&
+        text == _loadedDistanceText &&
+        existing.sport.unit == _sport.unit) {
+      return existing.distanceMiles;
+    }
+    if (text.isEmpty && _sport == Sport.other) return 0;
+    final n = double.tryParse(text);
+    if (n == null) return null;
+    return _sport.unit == DistanceUnit.yards ? milesFromYards(n) : n;
+  }
 
   int? get _durationValue => _autoTotals
       ? TrackTotals.of(_tracks).durationSeconds
@@ -282,6 +424,7 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
       gymName: _blankToNull(_gym.text),
       treadmillName: _blankToNull(_treadmill.text),
       tracks: [..._tracks],
+      sport: _sport,
       createdAt: now,
       updatedAt: now,
     );
@@ -293,7 +436,11 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
   }
 
   Future<void> _addGear() async {
-    final gear = await showGearDialog(context);
+    final gear = await showGearDialog(
+      context,
+      genres: ref.read(yourGenresProvider),
+      initialSports: [_sport],
+    );
     if (gear == null) return;
     await ref.read(gearRepositoryProvider).save(gear);
     if (mounted) setState(() => _gearId = gear.id);
@@ -337,22 +484,29 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
 
   String? _blankToNull(String s) => s.trim().isEmpty ? null : s.trim();
   double? _num(TextEditingController c) => double.tryParse(c.text.trim());
+  int? _int(TextEditingController c) => int.tryParse(c.text.trim());
 
   Future<void> _save() async {
     final venue = _venue;
     if (venue == null) return;
     if (!_formKey.currentState!.validate()) return;
-    if (venue == Venue.studio && _tracks.any((t) => t.durationSeconds == 0)) {
+    if (venue == Venue.studio &&
+        _sport.hasTracks &&
+        _tracks.any((t) => t.durationSeconds == 0)) {
       _snack('One of the Tracks ends before it starts. Fix it to save.');
       return;
     }
     final distance = _distanceValue;
     final duration = _durationValue;
+    // Time-only Genres (and an Other with no distance) need just the time.
+    final needsDistance = _sport.hasDistance && _sport != Sport.other;
     if (distance == null ||
-        distance <= 0 ||
+        (needsDistance && distance <= 0) ||
         duration == null ||
         duration <= 0) {
-      _snack('Add a distance and a duration.');
+      _snack(
+        needsDistance ? 'Add a distance and a duration.' : 'Add a duration.',
+      );
       return;
     }
     setState(() => _saving = true);
@@ -363,6 +517,15 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
       tempF: _num(_temp),
       windMph: _num(_wind),
       conditions: _conditions,
+    );
+    final extras = ShowExtras(
+      avgWatts: _int(_watts),
+      cadence: _int(_cadence),
+      laps: _int(_laps),
+      poolLengthYd: _int(_poolLength),
+      stroke: _stroke,
+      strokeRate: _int(_strokeRate),
+      strengthFocus: _focus,
     );
 
     final show = Show(
@@ -413,6 +576,11 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
       plannedShowId: _plannedShowId ?? _existing?.plannedShowId,
       healthWorkoutId: _existing?.healthWorkoutId,
       crewPrivate: _crewPrivate,
+      sport: _sport,
+      sportName: _sport == Sport.other ? _blankToNull(_sportName.text) : null,
+      extras: extras.isEmpty ? null : extras,
+      // Fields from a newer build go back as they came.
+      unknownFields: _existing?.unknownFields ?? const {},
       createdAt: _existing?.createdAt ?? now,
       updatedAt: now,
     );
@@ -461,6 +629,9 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
       );
     }
     final venue = _venue;
+    // Your Genres, plus this Show's own when it's not one of them.
+    final yours = ref.watch(yourGenresProvider);
+    final genres = yours.contains(_sport) ? yours : [_sport, ...yours];
     return Scaffold(
       appBar: AppBar(
         leading: backButtonFor(context),
@@ -477,7 +648,12 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
         ],
       ),
       body: venue == null
-          ? _VenuePicker(onPicked: (v) => setState(() => _venue = v))
+          ? _VenuePicker(
+              sport: _sport,
+              genres: genres,
+              onGenre: _setSport,
+              onPicked: (v) => setState(() => _venue = v),
+            )
           : Form(
               key: _formKey,
               child: ListView(
@@ -487,7 +663,7 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _basics(venue, isEdit),
+                        _basics(venue, isEdit, genres),
                         const SizedBox(height: 12),
                         if (venue == Venue.studio) _studio() else _live(),
                         const SizedBox(height: 12),
@@ -517,10 +693,11 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
     );
   }
 
-  Widget _basics(Venue venue, bool isEdit) {
+  Widget _basics(Venue venue, bool isEdit, List<Sport> genres) {
     return SectionCard(
       title: 'The Basics',
-      trailing: isEdit
+      // A Genre with one venue (a Hike, a Strength session) has no choice.
+      trailing: isEdit || onlyVenue(_sport) != null
           ? VenueBadge(venue)
           : ActionChip(
               avatar: Icon(iconFor(venue), size: 16),
@@ -531,6 +708,23 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Runners with only Runs never see the Genre row.
+          if (genres.length > 1) ...[
+            const _Label('Genre'),
+            GenreChips(genres: genres, selected: _sport, onSelected: _setSport),
+            const SizedBox(height: 16),
+          ],
+          if (_sport == Sport.other) ...[
+            TextFormField(
+              controller: _sportName,
+              decoration: const InputDecoration(
+                labelText: 'What was it?',
+                hintText: 'e.g. Pickleball',
+              ),
+              textCapitalization: TextCapitalization.words,
+            ),
+            const SizedBox(height: 16),
+          ],
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -567,8 +761,41 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
     );
   }
 
+  /// A Saved Mix fits a Show of its kind: treadmill Mixes for runs and
+  /// walks, trainer Mixes for rides.
+  bool _mixFits(SavedMix m) =>
+      (m.sport == Sport.ride) == (_sport == Sport.ride);
+
+  /// "Gym", or what the place is called for this Genre.
+  String get _placeLabel => switch (_sport) {
+    Sport.swim => 'Pool',
+    Sport.yoga => 'Studio',
+    _ => 'Gym',
+  };
+
+  /// The machine field: treadmill, trainer or rowing machine. Null when the
+  /// Genre has none.
+  String? get _machineLabel => switch (_sport) {
+    Sport.run ||
+    Sport.walk ||
+    Sport.ride ||
+    Sport.row => venueName(_sport, Venue.studio),
+    _ => null,
+  };
+
   Widget _studio() {
-    final mixes = ref.watch(savedMixesProvider).value ?? const <SavedMix>[];
+    final tracks = _sport.hasTracks;
+    final mixes = tracks
+        ? (ref.watch(savedMixesProvider).value ?? const <SavedMix>[])
+              .where(_mixFits)
+              .toList()
+        : const <SavedMix>[];
+    final machine = _machineLabel;
+    final place = TextFormField(
+      controller: _gym,
+      decoration: InputDecoration(labelText: _placeLabel),
+      textCapitalization: TextCapitalization.words,
+    );
     return SectionCard(
       title: 'Studio Session',
       child: Column(
@@ -594,26 +821,23 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
             ),
             const SizedBox(height: 16),
           ],
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _gym,
-                  decoration: const InputDecoration(labelText: 'Gym'),
-                  textCapitalization: TextCapitalization.words,
+          if (machine == null)
+            place
+          else
+            Row(
+              children: [
+                Expanded(child: place),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: _treadmill,
+                    decoration: InputDecoration(labelText: machine),
+                    textCapitalization: TextCapitalization.words,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextFormField(
-                  controller: _treadmill,
-                  decoration: const InputDecoration(labelText: 'Treadmill'),
-                  textCapitalization: TextCapitalization.words,
-                ),
-              ),
-            ],
-          ),
-          if (_tracks.isEmpty) ...[
+              ],
+            ),
+          if (_sport.hasIncline && _tracks.isEmpty) ...[
             const SizedBox(height: 12),
             TextFormField(
               controller: _incline,
@@ -638,10 +862,12 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
               },
             ),
           ],
-          const SizedBox(height: 16),
-          const _Label('Tracks'),
-          TrackEditor(tracks: _tracks, onChanged: _setTracks),
-          if (_tracks.isNotEmpty) ...[
+          if (tracks) ...[
+            const SizedBox(height: 16),
+            const _Label('Tracks'),
+            TrackEditor(tracks: _tracks, onChanged: _setTracks, sport: _sport),
+          ],
+          if (tracks && _tracks.isNotEmpty) ...[
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -651,8 +877,9 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
                 if (v) _setTracks(_tracks);
               },
               title: const Text('Use Track totals for distance and time'),
-              subtitle: const Text(
-                'Turn off to type what the treadmill screen said.',
+              subtitle: Text(
+                'Turn off to type what the '
+                '${(machine ?? 'treadmill').toLowerCase()} screen said.',
               ),
             ),
             Align(
@@ -669,8 +896,15 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
     );
   }
 
+  /// Surface and elevation gain: on foot and on a bike.
+  bool get _hasTerrain => switch (_sport) {
+    Sport.run || Sport.walk || Sport.hike || Sport.ride => true,
+    _ => false,
+  };
+
   Widget _live() {
     final decimal = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.\-]'))];
+    final onWater = _sport == Sport.swim || _sport == Sport.row;
     return SectionCard(
       title: 'Live Show',
       child: Column(
@@ -682,33 +916,37 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
           ],
           TextFormField(
             controller: _route,
-            decoration: const InputDecoration(
-              labelText: 'Route',
-              hintText: 'e.g. River Loop',
+            decoration: InputDecoration(
+              labelText: onWater ? 'Where' : 'Route',
+              hintText: onWater ? 'e.g. Cedar Lake' : 'e.g. River Loop',
             ),
             textCapitalization: TextCapitalization.words,
           ),
-          const SizedBox(height: 12),
-          const _Label('Surface'),
-          SegmentedButton<Surface>(
-            segments: [
-              for (final s in Surface.values)
-                ButtonSegment(value: s, label: Text(s.label)),
-            ],
-            selected: {_surface},
-            onSelectionChanged: (v) => setState(() => _surface = v.first),
-            showSelectedIcon: false,
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _elevation,
-            decoration: const InputDecoration(
-              labelText: 'Elevation gain',
-              suffixText: 'ft',
+          if (_hasTerrain) ...[
+            const SizedBox(height: 12),
+            const _Label('Surface'),
+            SegmentedButton<Surface>(
+              segments: [
+                for (final s in Surface.values)
+                  ButtonSegment(value: s, label: Text(s.label)),
+              ],
+              selected: {_surface},
+              onSelectionChanged: (v) => setState(() => _surface = v.first),
+              showSelectedIcon: false,
             ),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: decimal,
-          ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _elevation,
+              decoration: const InputDecoration(
+                labelText: 'Elevation gain',
+                suffixText: 'ft',
+              ),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: decimal,
+            ),
+          ],
           const SizedBox(height: 16),
           const _Label('Weather'),
           Row(
@@ -766,74 +1004,184 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
 
   Widget _numbers() {
     final auto = _autoTotals;
-    final pace = paceSecondsPerMileFor(
-      _distanceValue ?? 0,
-      _durationValue ?? 0,
+    final pool = _poolAuto;
+    final sport = _sport;
+    final unit = sportDistanceUnit(sport);
+    final miles = _distanceValue ?? 0;
+    final seconds = _durationValue ?? 0;
+    final numeric = [FilteringTextInputFormatter.digitsOnly];
+    final duration = TextFormField(
+      controller: _duration,
+      enabled: !auto,
+      decoration: const InputDecoration(
+        labelText: 'Duration',
+        hintText: 'h:mm:ss or mm:ss',
+      ),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9:]'))],
+      validator: (v) {
+        if (auto) return null;
+        final n = parseDuration(v ?? '');
+        return n == null || n <= 0 ? 'e.g. 52:30' : null;
+      },
     );
+    Widget intField(
+      TextEditingController c,
+      String label, {
+      String? suffix,
+      ValueChanged<String>? onChanged,
+    }) => TextFormField(
+      controller: c,
+      decoration: InputDecoration(labelText: label, suffixText: suffix),
+      keyboardType: TextInputType.number,
+      inputFormatters: numeric,
+      onChanged: onChanged,
+    );
+    Widget pair(Widget a, Widget b) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: a),
+        const SizedBox(width: 12),
+        Expanded(child: b),
+      ],
+    );
+    final paceLabel = switch (sport.pace) {
+      PaceStyle.mph => 'Speed',
+      PaceStyle.per500Meters => 'Split',
+      _ => 'Pace',
+    };
     return SectionCard(
       title: 'The Numbers',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _distance,
-                  enabled: !auto,
-                  decoration: const InputDecoration(
-                    labelText: 'Distance',
-                    suffixText: 'mi',
-                  ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                  ],
-                  validator: (v) {
-                    if (auto) return null;
-                    final n = double.tryParse((v ?? '').trim());
-                    return n == null || n <= 0 ? 'Miles, e.g. 6.2' : null;
-                  },
-                ),
+          // A pool swim counts laps first: they fill in the distance.
+          if (sport == Sport.swim && _venue == Venue.studio) ...[
+            pair(
+              intField(
+                _poolLength,
+                'Pool length',
+                suffix: 'yd',
+                onChanged: (_) => _syncPoolDistance(),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextFormField(
-                  controller: _duration,
-                  enabled: !auto,
-                  decoration: const InputDecoration(
-                    labelText: 'Duration',
-                    hintText: 'h:mm:ss or mm:ss',
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9:]')),
-                  ],
-                  validator: (v) {
-                    if (auto) return null;
-                    final n = parseDuration(v ?? '');
-                    return n == null || n <= 0 ? 'e.g. 52:30' : null;
-                  },
+              intField(_laps, 'Laps', onChanged: (_) => _syncPoolDistance()),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (unit == null)
+            duration
+          else
+            pair(
+              TextFormField(
+                controller: _distance,
+                enabled: !auto && !pool,
+                decoration: InputDecoration(
+                  labelText: sport == Sport.other
+                      ? 'Distance (optional)'
+                      : 'Distance',
+                  suffixText: unit,
                 ),
+                keyboardType: TextInputType.numberWithOptions(
+                  decimal: sport.unit != DistanceUnit.yards,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(
+                    RegExp(
+                      sport.unit == DistanceUnit.yards ? r'[0-9]' : r'[0-9.]',
+                    ),
+                  ),
+                ],
+                validator: (v) {
+                  if (auto || pool) return null;
+                  final t = (v ?? '').trim();
+                  if (sport == Sport.other && t.isEmpty) return null;
+                  if (_existing != null && t == _loadedDistanceText) {
+                    return null;
+                  }
+                  final n = double.tryParse(t);
+                  if (n != null && n > 0) return null;
+                  return sport.unit == DistanceUnit.yards
+                      ? 'Yards, e.g. 1650'
+                      : 'Miles, e.g. 6.2';
+                },
               ),
-            ],
-          ),
-          if (auto)
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
+              duration,
+            ),
+          if (auto || pool)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'Filled in from your Tracks.',
-                style: TextStyle(color: StageColors.textMuted, fontSize: 13),
+                auto ? 'Filled in from your Tracks.' : 'Laps × pool length.',
+                style: const TextStyle(
+                  color: StageColors.textMuted,
+                  fontSize: 13,
+                ),
               ),
             ),
-          const SizedBox(height: 12),
-          StatTile(label: 'Pace', value: formatPace(pace)),
+          if (sport == Sport.ride) ...[
+            const SizedBox(height: 12),
+            pair(
+              intField(_watts, 'Avg power', suffix: 'W'),
+              intField(_cadence, 'Cadence', suffix: 'rpm'),
+            ),
+          ],
+          if (sport == Sport.row) ...[
+            const SizedBox(height: 12),
+            intField(_strokeRate, 'Stroke rate', suffix: 'spm'),
+          ],
+          if (sport == Sport.swim) ...[
+            const SizedBox(height: 16),
+            const _Label('Stroke'),
+            _choiceRow<SwimStroke>(
+              SwimStroke.values,
+              _stroke,
+              (s) => s.label,
+              (s) => setState(() => _stroke = s),
+            ),
+          ],
+          if (sport == Sport.strength) ...[
+            const SizedBox(height: 16),
+            const _Label('Focus'),
+            _choiceRow<StrengthFocus>(
+              StrengthFocus.values,
+              _focus,
+              (s) => s.label,
+              (s) => setState(() => _focus = s),
+            ),
+          ],
+          if (sport.pace != PaceStyle.none) ...[
+            const SizedBox(height: 12),
+            StatTile(
+              label: paceLabel,
+              value: sportPaceText(sport, miles, seconds) ?? '–',
+              spokenValue: sport == Sport.run
+                  ? null
+                  : spokenSportPace(sport, miles, seconds) ?? 'not yet',
+            ),
+          ],
         ],
       ),
     );
   }
+
+  /// One pick from a short list, or none: tap the picked one to clear it.
+  Widget _choiceRow<T>(
+    List<T> values,
+    T? selected,
+    String Function(T) label,
+    ValueChanged<T?> onChanged,
+  ) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final v in values)
+        ChoiceChip(
+          label: Text(label(v)),
+          selected: selected == v,
+          showCheckmark: false,
+          onSelected: (sel) => onChanged(sel ? v : null),
+        ),
+    ],
+  );
 
   Widget _felt() {
     return SectionCard(
@@ -915,8 +1263,11 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
 
   Widget _gear() {
     final all = ref.watch(gearListProvider).value ?? const <Gear>[];
-    // Retired Gear stays visible only if this Show already uses it.
-    final options = all.where((g) => !g.retired || g.id == _gearId).toList();
+    // Only Gear for this Genre. Retired Gear (or Gear for another Genre)
+    // stays visible only if this Show already uses it.
+    final options = all
+        .where((g) => g.id == _gearId || (!g.retired && g.fits(_sport)))
+        .toList();
     final selected = options.any((g) => g.id == _gearId) ? _gearId : null;
     return SectionCard(
       title: 'Gear',
@@ -926,9 +1277,12 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
         label: const Text('Add'),
       ),
       child: options.isEmpty
-          ? const Text(
-              'No Gear yet. Add your shoes to track their miles.',
-              style: TextStyle(color: StageColors.textMuted),
+          ? Text(
+              _sport == Sport.run
+                  ? 'No Gear yet. Add your shoes to track their miles.'
+                  : 'No Gear for ${_sport.plural.toLowerCase()} yet. Add '
+                        'some to track its miles.',
+              style: const TextStyle(color: StageColors.textMuted),
             )
           : Wrap(
               spacing: 8,
@@ -1110,7 +1464,15 @@ class _Label extends StatelessWidget {
 
 /// First step of a new Show: two big poster cards.
 class _VenuePicker extends StatelessWidget {
-  const _VenuePicker({required this.onPicked});
+  const _VenuePicker({
+    required this.sport,
+    required this.genres,
+    required this.onGenre,
+    required this.onPicked,
+  });
+  final Sport sport;
+  final List<Sport> genres;
+  final ValueChanged<Sport> onGenre;
   final ValueChanged<Venue> onPicked;
 
   @override
@@ -1122,13 +1484,26 @@ class _VenuePicker extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Runners with only Runs see the two cards, as before Genres.
+              if (genres.length > 1) ...[
+                GenreChips(
+                  genres: genres,
+                  selected: sport,
+                  onSelected: onGenre,
+                ),
+                const SizedBox(height: 20),
+              ],
               Text(
                 "WHAT KIND OF SHOW?",
                 style: Theme.of(context).textTheme.headlineLarge,
               ),
               const SizedBox(height: 16),
               for (final v in Venue.values) ...[
-                _VenueCard(venue: v, onTap: () => onPicked(v)),
+                _VenueCard(
+                  venue: v,
+                  blurb: venueBlurb(sport, v),
+                  onTap: () => onPicked(v),
+                ),
                 const SizedBox(height: 16),
               ],
             ],
@@ -1140,15 +1515,17 @@ class _VenuePicker extends StatelessWidget {
 }
 
 class _VenueCard extends StatelessWidget {
-  const _VenueCard({required this.venue, required this.onTap});
+  const _VenueCard({
+    required this.venue,
+    required this.blurb,
+    required this.onTap,
+  });
   final Venue venue;
+  final String blurb;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final blurb = venue == Venue.studio
-        ? 'Treadmill run. Log your Tracks: speed and incline for each stretch.'
-        : 'Outdoor run. Route, surface, elevation and weather.';
     // A flat poster with the venue mark down its edge and on its icon.
     return Material(
       color: StageColors.surface,

@@ -4,17 +4,27 @@ import 'package:material_ui/material_ui.dart';
 import '../../logic/show_math.dart';
 import '../../logic/spoken.dart';
 import '../../models/enums.dart';
+import '../../models/sport.dart';
 import '../../models/track.dart';
 import '../../theme/app_theme.dart';
 import 'stage_widgets.dart';
 
 /// Edits a list of treadmill Tracks and shows the running totals.
 /// Used by the Studio Session form and the Saved Mix editor.
+///
+/// Runs and walks (treadmill) log speed and incline; rides (trainer) log
+/// speed only.
 class TrackEditor extends StatelessWidget {
-  const TrackEditor({super.key, required this.tracks, required this.onChanged});
+  const TrackEditor({
+    super.key,
+    required this.tracks,
+    required this.onChanged,
+    this.sport = Sport.run,
+  });
 
   final List<Track> tracks;
   final ValueChanged<List<Track>> onChanged;
+  final Sport sport;
 
   Future<void> _add(BuildContext context) async {
     final last = tracks.isEmpty ? null : tracks.last;
@@ -22,13 +32,14 @@ class TrackEditor extends StatelessWidget {
     final draft = Track(
       startSeconds: start,
       endSeconds: start + 5 * 60,
-      speedMph: last?.speedMph ?? 6.0,
-      inclinePercent: last?.inclinePercent ?? 1.0,
+      speedMph: last?.speedMph ?? (sport == Sport.ride ? 15.0 : 6.0),
+      inclinePercent: sport.hasIncline ? last?.inclinePercent ?? 1.0 : 0,
     );
     final result = await showTrackDialog(
       context,
       draft,
       number: tracks.length + 1,
+      sport: sport,
     );
     if (result != null) onChanged([...tracks, result]);
   }
@@ -38,6 +49,7 @@ class TrackEditor extends StatelessWidget {
       context,
       tracks[index],
       number: index + 1,
+      sport: sport,
     );
     if (result == null) return;
     final next = [...tracks];
@@ -57,17 +69,20 @@ class TrackEditor extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (tracks.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              'No Tracks yet. Add one for each speed or incline change.',
-              style: TextStyle(color: StageColors.textMuted),
+              sport.hasIncline
+                  ? 'No Tracks yet. Add one for each speed or incline change.'
+                  : 'No Tracks yet. Add one for each speed change.',
+              style: const TextStyle(color: StageColors.textMuted),
             ),
           ),
         for (var i = 0; i < tracks.length; i++)
           _TrackTile(
             number: i + 1,
             track: tracks[i],
+            sport: sport,
             onTap: () => _edit(context, i),
             onDelete: () => _remove(i),
           ),
@@ -82,7 +97,7 @@ class TrackEditor extends StatelessWidget {
         ),
         if (tracks.isNotEmpty) ...[
           const SizedBox(height: 12),
-          TrackTotalsBar(totals: totals),
+          TrackTotalsBar(totals: totals, showIncline: sport.hasIncline),
         ],
       ],
     );
@@ -95,16 +110,20 @@ class _TrackTile extends StatelessWidget {
     required this.track,
     required this.onTap,
     required this.onDelete,
+    this.sport = Sport.run,
   });
 
   final int number;
   final Track track;
+  final Sport sport;
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final invalid = track.durationSeconds == 0;
+    final incline = sport.hasIncline;
+    final speed = track.speedMph.toStringAsFixed(1);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -117,10 +136,11 @@ class _TrackTile extends StatelessWidget {
               ? 'Track $number. End time must be after start time'
               : 'Track $number, ${spokenDuration(track.startSeconds)} to '
                     '${spokenDuration(track.endSeconds)}. '
-                    '${track.speedMph.toStringAsFixed(1)} miles per hour, '
-                    '${spokenPace(paceFromMph(track.speedMph))}, '
-                    '${track.inclinePercent.toStringAsFixed(1)} percent '
-                    'incline, ${spokenMiles(track.distanceMiles)}',
+                    '$speed miles per hour, '
+                    '${incline ? '${spokenPace(paceFromMph(track.speedMph))}, '
+                              '${track.inclinePercent.toStringAsFixed(1)} '
+                              'percent incline, ' : ''}'
+                    '${spokenMiles(track.distanceMiles)}',
           hint: 'Edit Track',
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -159,9 +179,12 @@ class _TrackTile extends StatelessWidget {
                           Text(
                             invalid
                                 ? 'End time must be after start time'
-                                : '${track.speedMph.toStringAsFixed(1)} mph '
+                                : incline
+                                ? '$speed mph '
                                       '(${formatPace(paceFromMph(track.speedMph))}) · '
                                       '${track.inclinePercent.toStringAsFixed(1)}% · '
+                                      '${formatMiles(track.distanceMiles)}'
+                                : '$speed mph · '
                                       '${formatMiles(track.distanceMiles)}',
                             style: TextStyle(
                               color: invalid
@@ -191,8 +214,15 @@ class _TrackTile extends StatelessWidget {
 
 /// "TIME 45:00 · MILES 4.5 · AVG INCLINE 1.5%"
 class TrackTotalsBar extends StatelessWidget {
-  const TrackTotalsBar({super.key, required this.totals});
+  const TrackTotalsBar({
+    super.key,
+    required this.totals,
+    this.showIncline = true,
+  });
   final TrackTotals totals;
+
+  /// False for trainer rides, which have no incline.
+  final bool showIncline;
 
   @override
   Widget build(BuildContext context) {
@@ -228,10 +258,11 @@ class TrackTotalsBar extends StatelessWidget {
         children: [
           item('TIME', formatDuration(totals.durationSeconds)),
           item('MILES', formatMiles(totals.distanceMiles, withUnit: false)),
-          item(
-            'AVG INCLINE',
-            '${totals.averageInclinePercent.toStringAsFixed(1)}%',
-          ),
+          if (showIncline)
+            item(
+              'AVG INCLINE',
+              '${totals.averageInclinePercent.toStringAsFixed(1)}%',
+            ),
         ],
       ),
     );
@@ -286,17 +317,24 @@ Future<Track?> showTrackDialog(
   BuildContext context,
   Track initial, {
   required int number,
+  Sport sport = Sport.run,
 }) {
   return showDialog<Track>(
     context: context,
-    builder: (_) => _TrackDialog(initial: initial, number: number),
+    builder: (_) =>
+        _TrackDialog(initial: initial, number: number, sport: sport),
   );
 }
 
 class _TrackDialog extends StatefulWidget {
-  const _TrackDialog({required this.initial, required this.number});
+  const _TrackDialog({
+    required this.initial,
+    required this.number,
+    this.sport = Sport.run,
+  });
   final Track initial;
   final int number;
+  final Sport sport;
 
   @override
   State<_TrackDialog> createState() => _TrackDialogState();
@@ -333,7 +371,9 @@ class _TrackDialogState extends State<_TrackDialog> {
         startSeconds: parseDuration(_start.text)!,
         endSeconds: parseDuration(_end.text)!,
         speedMph: double.parse(_speed.text),
-        inclinePercent: double.parse(_incline.text),
+        inclinePercent: widget.sport.hasIncline
+            ? double.parse(_incline.text)
+            : 0,
       ),
     );
   }
@@ -345,6 +385,20 @@ class _TrackDialogState extends State<_TrackDialog> {
   Widget build(BuildContext context) {
     final decimal = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
     final time = [FilteringTextInputFormatter.allow(RegExp(r'[0-9:]'))];
+    final incline = widget.sport.hasIncline;
+    // Trainers go faster than treadmills.
+    final maxSpeed = widget.sport == Sport.ride ? 60 : 20;
+    final speed = TextFormField(
+      controller: _speed,
+      decoration: const InputDecoration(labelText: 'Speed', suffixText: 'mph'),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: decimal,
+      validator: (v) {
+        final n = double.tryParse(v ?? '');
+        if (n == null || n <= 0 || n > maxSpeed) return '0.1–$maxSpeed';
+        return null;
+      },
+    );
     return AlertDialog(
       title: Text('Track ${widget.number}'),
       content: Form(
@@ -359,9 +413,11 @@ class _TrackDialogState extends State<_TrackDialog> {
                   Expanded(
                     child: TextFormField(
                       controller: _start,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Start',
-                        helperText: 'mm:ss into the run',
+                        helperText:
+                            'mm:ss into the '
+                            '${widget.sport.label.toLowerCase()}',
                       ),
                       inputFormatters: time,
                       validator: _timeValidator,
@@ -391,47 +447,33 @@ class _TrackDialogState extends State<_TrackDialog> {
                 ],
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _speed,
-                      decoration: const InputDecoration(
-                        labelText: 'Speed',
-                        suffixText: 'mph',
+              if (!incline)
+                speed
+              else
+                Row(
+                  children: [
+                    Expanded(child: speed),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _incline,
+                        decoration: const InputDecoration(
+                          labelText: 'Incline',
+                          suffixText: '%',
+                        ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: decimal,
+                        validator: (v) {
+                          final n = double.tryParse(v ?? '');
+                          if (n == null || n > 40) return '0–40';
+                          return null;
+                        },
                       ),
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: decimal,
-                      validator: (v) {
-                        final n = double.tryParse(v ?? '');
-                        if (n == null || n <= 0 || n > 20) return '0.1–20';
-                        return null;
-                      },
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _incline,
-                      decoration: const InputDecoration(
-                        labelText: 'Incline',
-                        suffixText: '%',
-                      ),
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: decimal,
-                      validator: (v) {
-                        final n = double.tryParse(v ?? '');
-                        if (n == null || n > 40) return '0–40';
-                        return null;
-                      },
-                    ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ),
         ),

@@ -10,7 +10,9 @@ library;
 import '../models/enums.dart';
 import '../models/show.dart';
 import '../models/song.dart';
+import '../models/sport.dart';
 import 'show_math.dart';
+import 'sport_format.dart';
 
 String _plural(int n, String one, String many) => n == 1 ? one : many;
 
@@ -112,15 +114,69 @@ String spokenShowNumbers(double miles, int durationSeconds) =>
 String spokenSong(SongOfTheShow song) =>
     'Song: ${song.title} by ${song.artist}.';
 
+/// A distance in its Genre's unit, in words: "6.2 miles", "1,650 yards".
+/// Null for time-only Genres and empty distances.
+String? spokenSportDistance(Sport sport, double miles) {
+  if (sport.unit == DistanceUnit.yards) {
+    final text = sportDistanceText(sport, miles, withUnit: false);
+    return text == null ? null : '$text yards';
+  }
+  final text = sportDistanceText(sport, miles, withUnit: false);
+  return text == null ? null : spokenMiles(miles);
+}
+
+/// Pace or speed in its Genre's style, in words: "9 minutes 20 seconds per
+/// mile", "18.2 miles per hour", "1 minute 52 seconds per 100 yards",
+/// "2 minutes 5 seconds per 500 meters". Null when the Genre has none or it
+/// can't be worked out.
+String? spokenSportPace(Sport sport, double miles, int seconds) {
+  if (miles <= 0 || seconds <= 0) return null;
+  switch (sport.pace) {
+    case PaceStyle.perMile:
+      return spokenPace(paceSecondsPerMileFor(miles, seconds));
+    case PaceStyle.mph:
+      return '${(miles / (seconds / 3600)).toStringAsFixed(1)} miles per hour';
+    case PaceStyle.per100Yards:
+      final per100 = seconds / (yardsFromMiles(miles) / 100);
+      return '${_minutesSeconds(per100.round())} per 100 yards';
+    case PaceStyle.per500Meters:
+      final per500 = seconds / (miles * kMetersPerMile / 500);
+      return '${_minutesSeconds(per500.round())} per 500 meters';
+    case PaceStyle.none:
+      return null;
+  }
+}
+
+/// A Show's numbers in its Genre, for every Genre but Runs (which keep
+/// [spokenShowNumbers]): "1,650 yards, 1 minute 52 seconds per 100 yards,
+/// 31 minutes." or "45 minutes." for a time-only Show.
+String spokenSportNumbers(Show show) {
+  final parts = [
+    ?spokenSportDistance(show.sport, show.distanceMiles),
+    ?spokenSportPace(show.sport, show.distanceMiles, show.durationSeconds),
+    spokenDuration(show.durationSeconds),
+  ];
+  return '${parts.join(', ')}.';
+}
+
 /// Everything a Show card on the Setlist says, in reading order:
 /// "Sunday 22. Headliner, Live Show. 15 miles, 9 minutes 20 seconds per
 /// mile, 2 hours 20 minutes. Effort 6 of 10, felt Fine. Song: Lose Yourself
 /// by Eminem."
 String spokenShow(Show show) {
   final song = show.song;
+  final run = show.sport == Sport.run;
   return [
-    spokenShowHeading(show.date, show.workoutType, show.venue),
-    spokenShowNumbers(show.distanceMiles, show.durationSeconds),
+    if (run)
+      spokenShowHeading(show.date, show.workoutType, show.venue)
+    else
+      '${_weekdays[show.date.weekday - 1]} ${show.date.day}. '
+          '${show.sportLabel}, ${show.workoutType.label}, '
+          '${show.venue.label}.',
+    if (run)
+      spokenShowNumbers(show.distanceMiles, show.durationSeconds)
+    else
+      spokenSportNumbers(show),
     'Effort ${show.effort} of 10, felt ${show.feel.label}.',
     if (song != null) spokenSong(song),
   ].join(' ');
