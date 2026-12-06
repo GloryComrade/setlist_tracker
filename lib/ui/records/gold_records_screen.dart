@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/providers.dart';
 import '../../logic/gold_records.dart';
 import '../../models/show.dart';
+import '../../models/sport.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/sport_glyph.dart';
 import '../widgets/stage_widgets.dart';
 import 'gold_disc.dart';
 
@@ -42,9 +44,60 @@ class _GoldRecordsScreenState extends ConsumerState<GoldRecordsScreen> {
   }
 
   Widget _body(BuildContext context, List<Show> shows) {
-    final records = computeGoldRecords(shows, scope: _scope);
-    final kinds = RecordKind.values.where((k) => k.appliesTo(_scope)).toList();
-    final pressed = kinds.where(records.containsKey).length;
+    final genres = recordGenres(shows);
+    // One Genre (every Setlist from before Genres) keeps the page as it
+    // was: Run's three groups and no Genre headings.
+    final multi = genres.length > 1;
+    var pressed = 0, total = 0;
+    final sections = <Widget>[];
+    for (final genre in genres) {
+      if (genre == Sport.run) {
+        final records = computeGoldRecords(shows, scope: _scope);
+        final kinds = RecordKind.values
+            .where((k) => k.appliesTo(_scope))
+            .toList();
+        pressed += kinds.where(records.containsKey).length;
+        total += kinds.length;
+        if (multi) sections.add(_GenreHeading(genre, first: sections.isEmpty));
+        for (final group in RecordGroup.values) {
+          sections.addAll([
+            SizedBox(height: multi ? 16 : 28),
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 10),
+              child: Text(
+                group.label.toUpperCase(),
+                style: multi
+                    ? _groupLabel
+                    : Theme.of(context).textTheme.headlineSmall,
+              ),
+            ),
+            _RecordCard(
+              rows: [
+                for (final kind in kinds.where((k) => k.group == group))
+                  _RecordRow.run(kind: kind, record: records[kind]),
+              ],
+            ),
+          ]);
+        }
+      } else {
+        final records = computeSportRecords(shows, genre, scope: _scope);
+        final slots = sportRecordSlots(genre)
+            .where((s) => s.appliesTo(_scope))
+            .toList();
+        pressed += slots.where((s) => records.containsKey(s.kind)).length;
+        total += slots.length;
+        sections.addAll([
+          _GenreHeading(genre, first: sections.isEmpty),
+          const SizedBox(height: 12),
+          _RecordCard(
+            rows: [
+              for (final slot in slots)
+                _RecordRow.sport(slot: slot, record: records[slot.kind]),
+            ],
+          ),
+        ]);
+      }
+    }
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
@@ -53,7 +106,7 @@ class _GoldRecordsScreenState extends ConsumerState<GoldRecordsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _FoilHeader(pressed: pressed, total: kinds.length),
+              _FoilHeader(pressed: pressed, total: total),
               const SizedBox(height: 16),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -72,48 +125,96 @@ class _GoldRecordsScreenState extends ConsumerState<GoldRecordsScreen> {
                   ],
                 ),
               ),
-              for (final group in RecordGroup.values) ...[
-                const SizedBox(height: 28),
-                Padding(
-                  padding: const EdgeInsets.only(left: 4, bottom: 10),
+              ...sections,
+              if (genres.contains(Sport.run)) ...[
+                const SizedBox(height: 20),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
-                    group.label.toUpperCase(),
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ),
-                Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (final (i, kind)
-                          in kinds.where((k) => k.group == group).indexed) ...[
-                        if (i > 0) const Divider(height: 1, indent: 72),
-                        _RecordRow(kind: kind, record: records[kind]),
-                      ],
-                    ],
+                    'Race times use a Show’s average pace, worked out to the '
+                    'race distance. The app logs one distance and time per '
+                    'Show, so these are estimates, not split times.',
+                    style: TextStyle(
+                      color: StageColors.textMuted,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  'Race times use a Show’s average pace, worked out to the race '
-                  'distance. The app logs one distance and time per Show, so '
-                  'these are estimates, not split times.',
-                  style: TextStyle(
-                    color: StageColors.textMuted,
-                    fontSize: 13,
-                    height: 1.45,
-                  ),
-                ),
-              ),
             ],
           ),
         ),
       ],
     );
   }
+}
+
+/// Run's group labels when the page has more than one Genre: tracked micro
+/// labels, so the Genre heading above them stays the bigger title.
+const _groupLabel = TextStyle(
+  color: StageColors.textMuted,
+  fontSize: 11,
+  fontWeight: FontWeight.w800,
+  letterSpacing: 1.2,
+);
+
+/// A Genre's heading on a page with more than one Genre: its glyph and its
+/// name in poster caps ("RIDES").
+class _GenreHeading extends StatelessWidget {
+  const _GenreHeading(this.genre, {required this.first});
+  final Sport genre;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.headlineMedium;
+    return Padding(
+      padding: EdgeInsets.only(left: 4, top: first ? 28 : 36),
+      child: Semantics(
+        header: true,
+        label: '${genre.label} records',
+        excludeSemantics: true,
+        child: Row(
+          children: [
+            SportGlyph(genre, size: 26, color: StageColors.text),
+            const SizedBox(width: 10),
+            Flexible(
+              child: WholeWordsText(
+                _heading(genre).toUpperCase(),
+                style: style,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// "Runs", "Rides", "Strength", "HIIT": the plural, without "sessions".
+  static String _heading(Sport g) => switch (g) {
+    Sport.strength || Sport.hiit || Sport.yoga => g.label,
+    Sport.other => 'Other',
+    _ => g.plural,
+  };
+}
+
+class _RecordCard extends StatelessWidget {
+  const _RecordCard({required this.rows});
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      children: [
+        for (final (i, row) in rows.indexed) ...[
+          if (i > 0) const Divider(height: 1, indent: 72),
+          row,
+        ],
+      ],
+    ),
+  );
 }
 
 class _FoilHeader extends StatelessWidget {
@@ -163,15 +264,54 @@ class _FoilHeader extends StatelessWidget {
 }
 
 class _RecordRow extends StatelessWidget {
-  const _RecordRow({required this.kind, required this.record});
-  final RecordKind kind;
-  final GoldRecord? record;
+  const _RecordRow._({
+    required this.title,
+    required this.howToSet,
+    required this.record,
+  });
 
-  String _when(GoldRecord r) => switch (r.kind) {
-    RecordKind.biggestWeek => 'Week of ${_weekDay.format(r.date)}',
-    RecordKind.biggestMonth => _month.format(r.date),
-    _ => _showDay.format(r.date),
-  };
+  _RecordRow.run({required RecordKind kind, required GoldRecord? record})
+    : this._(
+        title: kind.title,
+        howToSet: kind.howToSet,
+        record: record == null
+            ? null
+            : (
+                value: record.value,
+                detail: record.detail,
+                date: record.date,
+                show: record.show,
+                when: switch (kind) {
+                  RecordKind.biggestWeek =>
+                    'Week of ${_weekDay.format(record.date)}',
+                  RecordKind.biggestMonth => _month.format(record.date),
+                  _ => _showDay.format(record.date),
+                },
+              ),
+      );
+
+  _RecordRow.sport({
+    required SportRecordSlot slot,
+    required SportRecord? record,
+  }) : this._(
+         title: slot.title,
+         howToSet: slot.howToSet,
+         record: record == null
+             ? null
+             : (
+                 value: record.value,
+                 detail: record.detail,
+                 date: record.date,
+                 show: record.show,
+                 when: slot.kind == SportRecordKind.busiestWeek
+                     ? 'Week of ${_weekDay.format(record.date)}'
+                     : _showDay.format(record.date),
+               ),
+       );
+
+  final String title;
+  final String howToSet;
+  final _Pressed? record;
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +325,7 @@ class _RecordRow extends StatelessWidget {
 
     if (r == null) {
       return Semantics(
-        label: '${kind.title}: not pressed yet. ${kind.howToSet}',
+        label: '$title: not pressed yet. $howToSet',
         excludeSemantics: true,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -198,11 +338,11 @@ class _RecordRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      kind.title,
+                      title,
                       style: titleStyle.copyWith(color: StageColors.textMuted),
                     ),
                     const SizedBox(height: 2),
-                    Text('Not pressed yet. ${kind.howToSet}', style: muted),
+                    Text('Not pressed yet. $howToSet', style: muted),
                   ],
                 ),
               ),
@@ -217,7 +357,7 @@ class _RecordRow extends StatelessWidget {
     return Semantics(
       button: show != null,
       label:
-          '${kind.title}: ${r.value}. ${r.detail ?? ''} ${_when(r)}'
+          '$title: ${r.value}. ${r.detail ?? ''} ${r.when}'
           '${fresh ? '. New' : ''}',
       excludeSemantics: true,
       child: InkWell(
@@ -234,7 +374,7 @@ class _RecordRow extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Flexible(child: Text(kind.title, style: titleStyle)),
+                        Flexible(child: Text(title, style: titleStyle)),
                         if (fresh) ...[
                           const SizedBox(width: 8),
                           const _NewStamp(),
@@ -251,7 +391,7 @@ class _RecordRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      [r.detail, _when(r)].whereType<String>().join(' · '),
+                      [r.detail, r.when].whereType<String>().join(' · '),
                       style: muted,
                     ),
                   ],
@@ -266,6 +406,15 @@ class _RecordRow extends StatelessWidget {
     );
   }
 }
+
+/// A pressed record, whatever its Genre.
+typedef _Pressed = ({
+  String value,
+  String? detail,
+  DateTime date,
+  Show? show,
+  String when,
+});
 
 class _NewStamp extends StatelessWidget {
   const _NewStamp();

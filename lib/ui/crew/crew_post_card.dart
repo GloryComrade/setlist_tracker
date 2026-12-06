@@ -8,13 +8,17 @@ import '../../data/crew/crew_controller.dart';
 import '../../logic/gps_math.dart';
 import '../../logic/show_math.dart';
 import '../../logic/spoken.dart';
+import '../../logic/sport_format.dart';
+import '../../logic/sport_spoken.dart';
 import '../../models/crew.dart';
 import '../../models/enums.dart';
 import '../../models/show.dart';
+import '../../models/sport.dart';
 import '../../theme/app_theme.dart';
 import '../live_show/route_poster.dart';
 import '../widgets/album_art.dart';
 import '../widgets/open_link.dart';
+import '../widgets/sport_glyph.dart';
 import '../widgets/stage_widgets.dart';
 import 'audience_sheet.dart';
 import 'crew_widgets.dart';
@@ -43,7 +47,6 @@ class CrewPostCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final s = post.show;
     final song = s.song;
     final notes = s.notes;
@@ -82,8 +85,19 @@ class CrewPostCard extends ConsumerWidget {
                         padding: const EdgeInsets.only(right: 10),
                         child: Row(
                           children: [
+                            // Runs read as they always have; any other
+                            // Genre leads with its glyph and name.
+                            if (s.sport != Sport.run) ...[
+                              SportGlyph(
+                                s.sport,
+                                size: 16,
+                                color: StageColors.textMuted,
+                              ),
+                              const SizedBox(width: 6),
+                            ],
                             Expanded(
                               child: Text(
+                                '${s.sport == Sport.run ? '' : '${s.sportLabel.toUpperCase()} · '}'
                                 '${s.workoutType.label.toUpperCase()} · '
                                 '${s.venue.label.toUpperCase()}',
                                 // Wraps at large text rather than
@@ -106,45 +120,15 @@ class CrewPostCard extends ConsumerWidget {
                     Semantics(
                       container: true,
                       label:
-                          '${spokenShowHeading(s.date, s.workoutType, s.venue)} '
-                          '${spokenShowNumbers(s.distanceMiles, s.durationSeconds)}',
+                          '${spokenSportHeading(s)} '
+                          '${spokenSportNumbers(s)}',
                       child: ExcludeSemantics(
                         child: Padding(
                           padding: const EdgeInsets.only(right: 10),
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Text(
-                                  formatMiles(s.distanceMiles),
-                                  style: theme.textTheme.headlineMedium
-                                      ?.copyWith(
-                                        fontFeatures: StageFonts.tabular,
-                                      ),
-                                ),
-                                const SizedBox(width: 14),
-                                Text(
-                                  formatPace(s.paceSecondsPerMile),
-                                  style: theme.textTheme.headlineSmall
-                                      ?.copyWith(
-                                        color: StageColors.amber,
-                                        fontFeatures: StageFonts.tabular,
-                                      ),
-                                ),
-                                const SizedBox(width: 14),
-                                Text(
-                                  formatDuration(s.durationSeconds),
-                                  style: theme.textTheme.headlineSmall
-                                      ?.copyWith(
-                                        color: StageColors.textMuted,
-                                        fontFeatures: StageFonts.tabular,
-                                      ),
-                                ),
-                              ],
-                            ),
+                            child: _Numbers(show: s),
                           ),
                         ),
                       ),
@@ -223,6 +207,58 @@ class CrewPostCard extends ConsumerWidget {
     );
     // A Crew mate's Show counts as seen once it has been on screen a beat.
     return post.mine ? card : CrewSeenWatch(post: post, child: card);
+  }
+}
+
+/// Distance, pace and time in the Show's Genre: "6.2 mi  8:42 /mi  54:00",
+/// "1,650 yd  1:52 /100 yd  30:48", "24.1 mi  18.2 mph  1:19:27", or the
+/// time alone for time-only Genres.
+class _Numbers extends StatelessWidget {
+  const _Numbers({required this.show});
+  final Show show;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final s = show;
+    final run = s.sport == Sport.run;
+    // Runs read exactly as before Genres, "0 mi" and "–" pace included.
+    final distance = run ? formatMiles(s.distanceMiles) : showDistanceText(s);
+    final pace = run ? formatPace(s.paceSecondsPerMile) : showPaceText(s);
+    final time = formatDuration(s.durationSeconds);
+    final big = theme.textTheme.headlineMedium?.copyWith(
+      fontFeatures: StageFonts.tabular,
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        if (distance != null) ...[
+          Text(distance, style: big),
+          const SizedBox(width: 14),
+        ],
+        if (pace != null) ...[
+          Text(
+            pace,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: StageColors.amber,
+              fontFeatures: StageFonts.tabular,
+            ),
+          ),
+          const SizedBox(width: 14),
+        ],
+        // With no distance, the time is the Show's headline number.
+        Text(
+          time,
+          style: distance == null
+              ? big
+              : theme.textTheme.headlineSmall?.copyWith(
+                  color: StageColors.textMuted,
+                  fontFeatures: StageFonts.tabular,
+                ),
+        ),
+      ],
+    );
   }
 }
 
