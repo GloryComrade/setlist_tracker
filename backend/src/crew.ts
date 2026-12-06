@@ -34,7 +34,7 @@ import { notifyReport } from "./reports";
 import { forgetMyViews, seenSummaries, showViewsRoute } from "./show_views";
 import { postShoutoutsRoute, shoutoutRoute, VISIBLE_SHOUTOUT } from "./shoutouts";
 import { tourInvitesRoute } from "./tour_invites";
-import { addMs, DAY, HOUR, iso, isObject, randomBytes } from "./util";
+import { addMs, DAY, HOUR, iso, isLegacyClient, isObject, randomBytes, runsOnly } from "./util";
 
 export const INVITE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const INVITE_LENGTH = 8;
@@ -389,9 +389,9 @@ export function utcDate(now: Date): string {
  * with the latest setup.raceDate on or after ?2 (today, UTC). Selects
  * [what] from it (the Tour row is `t`).
  */
-const ACTIVE_TOUR = (col: string, what: string) => `(
+const ACTIVE_TOUR = (col: string, what: string, legacy = false) => `(
   SELECT ${what} FROM records t
-  WHERE t.user_id = ${col} AND t.kind = 'tours' AND t.deleted_at IS NULL
+  WHERE t.user_id = ${col} AND t.kind = 'tours' AND t.deleted_at IS NULL${runsOnly("t", legacy)}
     AND json_extract(t.data, '$.setup.raceDate') >= ?2
   ORDER BY json_extract(t.data, '$.setup.raceDate') DESC, t.id DESC
   LIMIT 1)`;
@@ -401,6 +401,8 @@ const TOUR_SUMMARY_JSON = `json_object(
     'name', json_extract(t.data, '$.name'),
     'raceDate', json_extract(t.data, '$.setup.raceDate'),
     'raceDistance', json_extract(t.data, '$.setup.raceDistance'),
+    'sport', json_extract(t.data, '$.sport'),
+    'event', json_extract(t.data, '$.event'),
     'featuring', json(json_extract(t.data, '$.featuring')))`;
 
 export interface Featuring {
@@ -413,6 +415,10 @@ export interface TourSummary {
   name: string;
   raceDate: string;
   raceDistance: (typeof RACE_DISTANCES)[number];
+  /** The Tour's Genre ("run" when the Tour predates Genres). */
+  sport: string;
+  /** Opening Night's event for non-running Tours, e.g. "century". */
+  event: string | null;
   featuring: Featuring | null;
 }
 
@@ -433,6 +439,8 @@ function toTourSummary(raw: string | null): TourSummary | null {
     name: typeof t.name === "string" ? t.name : "Tour",
     raceDate: String(t.raceDate),
     raceDistance: distance,
+    sport: typeof t.sport === "string" ? t.sport : "run",
+    event: typeof t.event === "string" ? t.event : null,
     featuring: toFeaturing(t.featuring),
   };
 }
@@ -443,12 +451,13 @@ export async function listMates(
   db: D1Database,
   me: string,
   now: Date = new Date(),
+  legacy = false,
 ) {
   const { results } = await db
     .prepare(
       `SELECT user_id, stage_name, color, since, blocked, avatar_badge,
               CASE WHEN blocked = 0
-                THEN ${ACTIVE_TOUR("m.user_id", TOUR_SUMMARY_JSON)} END AS tour,
+                THEN ${ACTIVE_TOUR("m.user_id", TOUR_SUMMARY_JSON, legacy)} END AS tour,
               CASE WHEN blocked = 0 THEN ${AVATAR_AT("m.user_id")} END AS avatar_at
        FROM (
          SELECT o.other AS user_id,
@@ -511,6 +520,7 @@ export async function mateDetail(
   me: string,
   other: string,
   now: Date = new Date(),
+  legacy = false,
 ) {
   const row = await db
     .prepare(
@@ -520,7 +530,7 @@ export async function mateDetail(
                 ELSE (SELECT l.created_at FROM crew_links l
                       WHERE (l.user_a = ?1 AND l.user_b = u.id)
                          OR (l.user_b = ?1 AND l.user_a = u.id)) END AS since,
-              ${ACTIVE_TOUR("u.id", "t.data")} AS tour,
+              ${ACTIVE_TOUR("u.id", "t.data", legacy)} AS tour,
               p.avatar_badge, ${AVATAR_AT("u.id")} AS avatar_at
        FROM users u
        LEFT JOIN crew_profiles p ON p.user_id = u.id
@@ -545,7 +555,7 @@ export async function mateDetail(
       ...avatarFields(other, row.avatar_badge, row.avatar_at),
     },
     tour: row.tour ? JSON.parse(row.tour) : null,
-    shows: await crewShows(db, me, { owner: other, limit: MATE_SHOWS_LIMIT }),
+    shows: await crewShows(db, me, { owner: other, limit: MATE_SHOWS_LIMIT, legacy }),
   };
 }
 
@@ -629,7 +639,7 @@ export function postId(owner: string, showId: string): string {
 async function crewShows(
   db: D1Database,
   me: string,
-  opts: { owner?: string; limit: number },
+  opts: { owner?: string; limit: number; legacy?: boolean },
 ) {
   const owners = opts.owner ? "(?2)" : ME_AND_CREW;
   const { results } = await db
@@ -652,7 +662,7 @@ async function crewShows(
          AND g.id = json_extract(s.data, '$.gearId')
          AND g.user_id = s.user_id AND g.deleted_at IS NULL
        WHERE s.user_id IN ${owners}
-         AND ${CREW_SHOW}
+         AND ${CREW_SHOW}${runsOnly("s", !!opts.legacy)}
          AND (s.user_id = ?1 OR ${IS_CREW("s.user_id")})
          AND NOT EXISTS (SELECT 1 FROM crew_reports r
                          WHERE r.reporter = ?1 AND r.post_id = s.id
@@ -698,8 +708,8 @@ async function crewShows(
   }));
 }
 
-export async function feed(db: D1Database, me: string) {
-  return crewShows(db, me, { limit: FEED_LIMIT });
+export async function feed(db: D1Database, me: string, legacy = false) {
+  return crewShows(db, me, { limit: FEED_LIMIT, legacy });
 }
 
 /** A Show the signed-in runner [me] can see (their own, or their Crew's). */
@@ -801,6 +811,7 @@ export async function crewRoute(
 ): Promise<Response | null> {
   const db = env.DB;
   const m = request.method;
+  const legacy = isLegacyClient(request);
   const [a, b, c] = parts;
   const n = parts.length;
 
@@ -823,10 +834,10 @@ export async function crewRoute(
     return json({ userId: await joinCrew(db, me, code) });
   }
   if (a === "mates" && n === 1 && m === "GET") {
-    return json({ mates: await listMates(db, me) });
+    return json({ mates: await listMates(db, me, new Date(), legacy) });
   }
   if (a === "mates" && n === 2 && m === "GET") {
-    return json(await mateDetail(db, me, b));
+    return json(await mateDetail(db, me, b, new Date(), legacy));
   }
   if (a === "mates" && n === 2 && m === "DELETE") {
     await leaveCrew(db, me, b);
@@ -841,7 +852,7 @@ export async function crewRoute(
     return noContent();
   }
   if (a === "feed" && n === 1 && m === "GET") {
-    return json({ posts: await feed(db, me) });
+    return json({ posts: await feed(db, me, legacy) });
   }
   if (a === "tour-invites") {
     const res = await tourInvitesRoute(request, db, me, parts.slice(1));

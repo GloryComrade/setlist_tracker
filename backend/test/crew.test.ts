@@ -581,6 +581,8 @@ describe("mates and their Tours", () => {
           name: "Boston Tour",
           raceDate: day(90),
           raceDistance: "marathon",
+          sport: "run",
+          event: null,
           featuring: { userId: maya.user.id, stageName: "Maya" },
         },
         blocked: false,
@@ -592,7 +594,7 @@ describe("mates and their Tours", () => {
     // With the big race deleted, today's race is the active one.
     await sync(ryan, "tours", [{ id: later, data: tour(later, { raceDate: day(90) }), deletedAt: new Date().toISOString() }]);
     const [mate] = (await callJson("GET", "/api/crew/mates", { token: maya.token })).body.mates;
-    expect(mate.tour).toEqual({ id: soon, name: "Spring Tour", raceDate: day(0), raceDistance: "tenK", featuring: null });
+    expect(mate.tour).toEqual({ id: soon, name: "Spring Tour", raceDate: day(0), raceDistance: "tenK", sport: "run", event: null, featuring: null });
 
     // No Tour at all: null.
     expect((await callJson("GET", "/api/crew/mates", { token: ryan.token })).body.mates[0].tour).toBeNull();

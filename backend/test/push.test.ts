@@ -66,10 +66,15 @@ async function profile(r: Runner, stageName: string, extra: Record<string, unkno
   return res.body;
 }
 
-async function device(r: Runner, environment = "production"): Promise<string> {
+async function device(
+  r: Runner,
+  environment = "production",
+  headers: Record<string, string> = {},
+): Promise<string> {
   const token = newToken();
   const res = await call("PUT", "/api/push/device", {
     token: r.token,
+    headers,
     body: { token, environment },
   });
   expect(res.status).toBe(204);
@@ -361,6 +366,51 @@ describe("Shout-out pushes", () => {
     await profile(maya, "Maya", { pushShoutouts: false });
     await shout(ryan, post, "Nice");
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("Genres", () => {
+  it("pushes a non-running Show only to app builds that know Genres", async () => {
+    const maya = await newRunner("Maya");
+    const ryan = await newRunner("Ryan");
+    await profile(maya, "Maya");
+    await profile(ryan, "Ryan");
+    await link(maya, ryan);
+    const oldPhone = await device(ryan);
+    const newPhone = await device(ryan, "production", { "X-Setlist-Client": "2" });
+    const calls = apple();
+    await syncShow(maya, show(rid("ride"), { sport: "ride", distanceMiles: 22.44 }));
+    expect(tokensOf(calls)).toEqual([newPhone]);
+    expect(JSON.parse(calls[0].body!).aps.alert.body).toBe("Ride · Tempo · 22.4 mi");
+    expect(oldPhone).not.toBe(newPhone);
+  });
+
+  it("still pushes Runs to every build", async () => {
+    const maya = await newRunner("Maya");
+    const ryan = await newRunner("Ryan");
+    await profile(maya, "Maya");
+    await profile(ryan, "Ryan");
+    await link(maya, ryan);
+    const oldPhone = await device(ryan);
+    const newPhone = await device(ryan, "production", { "X-Setlist-Client": "2" });
+    const calls = apple();
+    await syncShow(maya, show(rid("run"), { sport: "run" }));
+    expect(tokensOf(calls)).toEqual([oldPhone, newPhone].sort());
+  });
+
+  it("showBody uses each Genre's unit", () => {
+    expect(showBody({ workoutType: "easy", distanceMiles: 5 })).toBe("Easy · 5.0 mi");
+    expect(showBody({ sport: "run", workoutType: "easy", distanceMiles: 5 })).toBe("Easy · 5.0 mi");
+    expect(showBody({ sport: "swim", workoutType: "long", distanceMiles: 1 })).toBe(
+      "Swim · Headliner · 1,760 yd",
+    );
+    expect(showBody({ sport: "yoga", workoutType: "recovery", durationSeconds: 3600 })).toBe(
+      "Yoga · Recovery · 60 min",
+    );
+    expect(
+      showBody({ sport: "other", sportName: "Pickleball", workoutType: "easy", durationSeconds: 5400 }),
+    ).toBe("Pickleball · Easy · 90 min");
+    expect(showBody({ sport: "strength", workoutType: "easy" })).toBe("Strength · Easy");
   });
 });
 
