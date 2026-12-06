@@ -4,10 +4,12 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers.dart';
+import '../../logic/genre_stats.dart';
 import '../../logic/gold_records.dart';
 import '../../logic/show_math.dart';
 import '../../logic/tour_stats.dart';
 import '../../models/show.dart';
+import '../../models/sport.dart';
 import '../../models/tour.dart';
 import '../../theme/app_theme.dart';
 import '../records/gold_disc.dart';
@@ -50,7 +52,7 @@ class ChartsScreen extends ConsumerWidget {
   }
 }
 
-class _Charts extends StatelessWidget {
+class _Charts extends StatefulWidget {
   const _Charts({
     required this.shows,
     required this.tour,
@@ -64,19 +66,46 @@ class _Charts extends StatelessWidget {
   final DateTime now;
 
   @override
+  State<_Charts> createState() => _ChartsState();
+}
+
+/// The Genre filter's pick: one Genre, or every Genre in hours.
+typedef _Pick = ({Sport? genre});
+
+class _ChartsState extends State<_Charts> {
+  /// Null until the runner picks; then their pick, while that Genre still
+  /// has Shows.
+  _Pick? _picked;
+
+  @override
   Widget build(BuildContext context) {
-    final tour = this.tour;
+    final shows = widget.shows;
+    final tour = widget.tour;
+    final now = widget.now;
+    final genres = chartGenres(shows);
+    final picked = _picked;
+    // Run by default, so a runner's Charts look as they always have.
+    final Sport? genre =
+        picked != null &&
+            (picked.genre == null || genres.contains(picked.genre))
+        ? picked.genre
+        : defaultChartGenre(shows);
+    final scale = ChartScale.forGenre(genre);
+    final genreTour = tourForGenre(tour, genre);
     // On the Tour: this training cycle. Before the Tour starts: the last 12
     // weeks leading into it, so earlier Headliners still show.
     final thisWeek = weekStart(now);
-    final headliners = headlinerProgression(
-      shows,
-      now: now,
-      tour: tour,
-      since: tour != null && now.isBefore(tour.startDate)
-          ? DateTime(thisWeek.year, thisWeek.month, thisWeek.day - 7 * 11)
-          : null,
-    );
+    final headliners = genre == null
+        ? const <HeadlinerPoint>[]
+        : genreHeadliners(
+            shows,
+            genre,
+            now: now,
+            tour: tour,
+            since: genreTour != null && now.isBefore(genreTour.startDate)
+                ? DateTime(thisWeek.year, thisWeek.month, thisWeek.day - 7 * 11)
+                : null,
+          );
     const gap = SizedBox(height: 12);
 
     return ListView(
@@ -107,20 +136,33 @@ class _Charts extends StatelessWidget {
                   _HeadlinerCard(points: headliners, now: now),
                 ],
               ] else ...[
+                // Only a Setlist with more than one Genre gets the filter.
+                if (genres.length > 1) ...[
+                  GenreFilter(
+                    genres: genres,
+                    selected: genre,
+                    onSelected: (g) => setState(() => _picked = (genre: g)),
+                  ),
+                  gap,
+                ],
                 _StatsCard(
                   shows: shows,
+                  genre: genre,
                   tour: tour,
-                  doneIds: doneIds,
+                  doneIds: widget.doneIds,
                   now: now,
                 ),
                 gap,
                 _WeeklyCard(
-                  weeks: weeklyMileage(shows, now: now, tour: tour),
+                  weeks: weeklyVolume(shows, genre, now: now, tour: tour),
+                  scale: scale,
                 ),
+                if (genre != null) ...[
+                  gap,
+                  _HeadlinerCard(points: headliners, now: now, genre: genre),
+                ],
                 gap,
-                _HeadlinerCard(points: headliners, now: now),
-                gap,
-                _SplitCard(split: venueSplit(shows)),
+                _SplitCard(split: genreVenueSplit(shows, genre), scale: scale),
                 gap,
                 _GoldRecordsLink(shows: shows),
               ],
@@ -158,35 +200,48 @@ class _NoShows extends StatelessWidget {
 class _StatsCard extends StatelessWidget {
   const _StatsCard({
     required this.shows,
+    required this.genre,
     required this.tour,
     required this.doneIds,
     required this.now,
   });
 
+  /// Every Show: streaks count a day with a Show of any Genre.
   final List<Show> shows;
+
+  /// The Genre on the filter; null for All Genres.
+  final Sport? genre;
   final Tour? tour;
   final Set<String> doneIds;
   final DateTime now;
 
   @override
   Widget build(BuildContext context) {
-    final thisWeek = weeklyMileage(shows, now: now, tour: tour, weeks: 1).last;
+    final scale = ChartScale.forGenre(genre);
+    final count = genreShows(shows, genre).length;
+    final week = weeklyVolume(
+      shows,
+      genre,
+      now: now,
+      tour: tour,
+      weeks: 1,
+    ).last;
     final streak = weekStreak(shows, now: now, tour: tour, doneIds: doneIds);
     final daily = longestDailyStreak(shows);
-    final planned = thisWeek.plannedMiles;
+    final planned = week.plannedMiles;
     final stats = [
       _BigStat(
         label: 'This week',
-        value: formatMiles(thisWeek.totalMiles, withUnit: false),
-        unit: 'mi',
+        value: scale.short(week.totalMiles),
+        unit: scale.unit,
         color: StageColors.amber,
         caption: planned != null && planned > 0
             ? 'of ${formatMiles(planned)} planned'
-            : thisWeek.showCount == 1
+            : week.showCount == 1
             ? '1 Show'
-            : '${thisWeek.showCount} Shows',
+            : '${week.showCount} Shows',
         semantics:
-            'This week: ${formatMiles(thisWeek.totalMiles)}'
+            'This week: ${scale.full(week.totalMiles)}'
             '${planned != null && planned > 0 ? ' of ${formatMiles(planned)} planned' : ''}',
       ),
       _BigStat(
@@ -202,9 +257,9 @@ class _StatsCard extends StatelessWidget {
       ),
       _BigStat(
         label: 'Shows',
-        value: NumberFormat.decimalPattern().format(shows.length),
+        value: NumberFormat.decimalPattern().format(count),
         caption: 'All time',
-        semantics: '${shows.length} Shows played, all time',
+        semantics: '$count Shows played, all time',
       ),
     ];
 
@@ -282,10 +337,20 @@ class _StatsCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Text(
-                      '$daily ${daily == 1 ? 'day' : 'days'}',
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontFeatures: StageFonts.tabular),
+                    // At the largest text sizes the count shrinks
+                    // rather than squeezing the label to nothing.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width / 3,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '$daily ${daily == 1 ? 'day' : 'days'}',
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontFeatures: StageFonts.tabular),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -384,21 +449,28 @@ class _BigStat extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _WeeklyCard extends StatelessWidget {
-  const _WeeklyCard({required this.weeks});
+  const _WeeklyCard({required this.weeks, this.scale = ChartScale.miles});
   final List<WeekMiles> weeks;
+
+  /// Miles, yards (swims) or hours (time-only Genres and All Genres).
+  final ChartScale scale;
 
   @override
   Widget build(BuildContext context) {
-    final chart = WeeklyMilesChart(weeks: weeks);
+    final chart = WeeklyMilesChart(weeks: weeks, scale: scale);
     final total = weeks.fold(0.0, (s, w) => s + w.totalMiles);
     return SectionCard(
-      title: 'Weekly miles',
-      trailing: Text(
-        '${formatMiles(total)} in ${weeks.length} wks',
-        style: const TextStyle(
-          color: StageColors.textMuted,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
+      title: 'Weekly ${scale.title.toLowerCase()}',
+      // Gives way to the title at large text (a swim's yards run long).
+      trailing: Flexible(
+        child: Text(
+          '${scale.full(total)} in ${weeks.length} wks',
+          textAlign: TextAlign.end,
+          style: const TextStyle(
+            color: StageColors.textMuted,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       child: Column(
@@ -428,13 +500,27 @@ class _WeeklyCard extends StatelessWidget {
 }
 
 class _HeadlinerCard extends StatelessWidget {
-  const _HeadlinerCard({required this.points, required this.now});
+  const _HeadlinerCard({
+    required this.points,
+    required this.now,
+    this.genre = Sport.run,
+  });
   final List<HeadlinerPoint> points;
   final DateTime now;
 
+  /// The Genre on the filter; the points are in its [ChartScale].
+  final Sport genre;
+
   @override
   Widget build(BuildContext context) {
-    final chart = HeadlinerChart(points: points, now: now);
+    final run = genre == Sport.run;
+    final scale = ChartScale.forGenre(genre);
+    final chart = HeadlinerChart(
+      points: points,
+      now: now,
+      scale: scale,
+      peakBand: run,
+    );
     final fmt = DateFormat('EEE, MMM d');
     final longest = chart.longest;
     final next = chart.next;
@@ -443,9 +529,12 @@ class _HeadlinerCard extends StatelessWidget {
     return SectionCard(
       title: 'Headliners',
       child: chart.isEmpty
-          ? const Text(
-              'No Headliners yet. Log a long run as a Headliner and watch '
-              'the climb toward Opening Night.',
+          ? Text(
+              run
+                  ? 'No Headliners yet. Log a long run as a Headliner and '
+                        'watch the climb toward Opening Night.'
+                  : 'No Headliners yet. Log a long ${_noun(genre)} as a '
+                        'Headliner and watch it grow.',
               style: muted,
             )
           : Column(
@@ -458,12 +547,12 @@ class _HeadlinerCard extends StatelessWidget {
                     if (longest != null)
                       StatTile(
                         label: 'Longest so far',
-                        value: formatMiles(longest.miles),
+                        value: scale.full(longest.miles),
                       ),
                     if (next != null)
                       StatTile(
                         label: 'Next · ${fmt.format(next.date)}',
-                        value: formatMiles(next.miles),
+                        value: scale.full(next.miles),
                       ),
                   ],
                 ),
@@ -486,11 +575,12 @@ class _HeadlinerCard extends StatelessWidget {
                         color: ghostMark,
                         kind: SwatchKind.ring,
                       ),
-                    const LegendItem(
-                      label: 'Peak 18–20 mi',
-                      color: liveMark,
-                      kind: SwatchKind.band,
-                    ),
+                    if (run)
+                      const LegendItem(
+                        label: 'Peak 18–20 mi',
+                        color: liveMark,
+                        kind: SwatchKind.band,
+                      ),
                   ],
                 ),
               ],
@@ -499,9 +589,19 @@ class _HeadlinerCard extends StatelessWidget {
   }
 }
 
+/// "ride", "swim", "session": what one Show of [genre] is called in a
+/// sentence.
+String _noun(Sport genre) => switch (genre) {
+  Sport.strength || Sport.hiit || Sport.yoga || Sport.other => 'session',
+  _ => genre.label.toLowerCase(),
+};
+
 class _SplitCard extends StatelessWidget {
-  const _SplitCard({required this.split});
+  const _SplitCard({required this.split, this.scale = ChartScale.miles});
   final VenueSplit split;
+
+  /// The unit of [split]'s `*Miles` fields.
+  final ChartScale scale;
 
   @override
   Widget build(BuildContext context) {
@@ -512,9 +612,11 @@ class _SplitCard extends StatelessWidget {
     final pct = (share * 100).round();
     final headline = split.studioMiles == split.liveMiles
         ? 'An even split between the Studio and the stage.'
+        : scale == ChartScale.hours
+        ? '$pct% of your time was ${studioLead ? 'in Studio Sessions' : 'at Live Shows'}.'
         : studioLead
-        ? '$pct% of your miles were Studio Sessions.'
-        : '$pct% of your miles were Live Shows.';
+        ? '$pct% of your ${scale.noun} were Studio Sessions.'
+        : '$pct% of your ${scale.noun} were Live Shows.';
 
     return SectionCard(
       title: 'Studio vs Live',
@@ -524,10 +626,10 @@ class _SplitCard extends StatelessWidget {
           Text(headline, style: const TextStyle(height: 1.4)),
           const SizedBox(height: 16),
           VenueSplitBar(
-            label: 'Miles',
+            label: scale.title,
             studio: split.studioMiles,
             live: split.liveMiles,
-            format: formatMiles,
+            format: scale.full,
           ),
           const SizedBox(height: 20),
           VenueSplitBar(
@@ -563,8 +665,7 @@ class _GoldRecordsLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pressed = computeGoldRecords(shows).length;
-    final total = RecordKind.values.length;
+    final (:pressed, :total) = goldRecordTally(shows);
     final caption = pressed == 0
         ? 'None pressed yet'
         : '$pressed of $total pressed · your best Shows';

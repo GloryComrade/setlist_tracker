@@ -54,6 +54,53 @@ clear error when its secrets are missing:
 - CORS: the API answers `OPTIONS` and sets `Access-Control-Allow-Origin` only
   for `http://localhost:*` and `http://127.0.0.1:*` (local Flutter dev
   against `wrangler dev`). The deployed website is same-origin.
+- Every request from the app carries `X-Setlist-Client: 2` (see "Genres and
+  older app builds" below).
+
+## Genres and older app builds
+
+From build 7 a Show can be any sport, called a **Genre** in the app. It is
+stored in the record JSON, so no table changed: a Show has `sport`
+(`run`, `walk`, `hike`, `ride`, `swim`, `row`, `strength`, `hiit`, `yoga`,
+`other`), `sportName` (only for `other`, e.g. "Pickleball") and `extras`
+(watts, laps, stroke rate…); Gear has `sports`; a Tour has `sport` and
+`event` (Opening Night's event for Tours other than running, e.g.
+`century`). **A record without `sport` is a Run**, which is every record
+saved before Genres. Nothing is ever rewritten to add it.
+
+App builds from before Genres (1.0 builds 5 and 6, and anything older) only
+understand Runs: they would show a 40 mi ride as a 40 mi run, and an edit
+there would save it back without its Genre. The Worker tells them apart by
+one header (`backend/src/util.ts`, `CLIENT_HEADER`, `GENRE_CLIENT = 2`):
+
+- `X-Setlist-Client: <n>`, 1 to 4 digits. The current app sends `2`
+  (`kClientHeader` / `kClientVersion` in `lib/data/remote/api_client.dart`).
+  A missing or malformed header counts as `1`. Bump the number only with a
+  matching server change.
+- **Clients below 2 only ever see Runs** (records whose `sport` is missing
+  or `"run"`):
+  - `GET /api/sync/{table}` pulls, filtered on each record's own `sport`
+    field: Shows, Saved Mixes and Tours of other Genres are left out. Gear
+    keeps its Genres in `sports`, not `sport`, so every piece of Gear is
+    still sent;
+  - the Crew feed (`GET /api/crew/feed`), a mate's Shows
+    (`GET /api/crew/mates/{userId}`);
+  - the active Tour on a Mate (`GET /api/crew/mates`) and on a mate's page:
+    the latest running Tour with Opening Night today or later, so a runner
+    whose active Tour is a ride shows their running Tour, or none;
+  - Tour invites (`GET /api/crew/tour-invites`): invites to a Tour that
+    isn't a running Tour are left out.
+- **Saves from clients below 2 keep the stored Genre fields.** On
+  `POST /api/sync/{table}`, when a row replaces a stored one, `sport`,
+  `sportName`, `extras`, `sports` and `event` are copied over from the stored
+  copy (`GENRE_FIELDS` in `backend/src/sync.ts`), whatever the old build
+  sent; a field the stored copy doesn't have stays missing. A brand-new row
+  from an old build is saved as sent (it is a Run).
+- Pushes about a Show that isn't a Run only go to devices registered by a
+  client 2 or later (see Push notifications).
+
+Clients with `X-Setlist-Client: 2` or more see and save everything as
+before.
 
 ## Sign-in
 
@@ -169,7 +216,10 @@ syncs (Backstage Pass, the `records` table). The rules:
   `updatedAt` as synced.
 - A runner's **active Tour** is their non-deleted Tour with the latest
   `setup.raceDate` that is today (UTC) or later; `null` when there is none.
-  A missing `setup.raceDistance` means `marathon`.
+  A missing `setup.raceDistance` means `marathon`. For clients from before
+  Genres only running Tours count (see "Genres and older app builds").
+- Posts carry the Show JSON as synced, Genre fields included. The app reads
+  a missing `sport` as a Run, so posts from before Genres look the same.
 - Two Tours are **co-headlined** when `setup.raceDate` and
   `setup.raceDistance` match. There is no server table for this: the app
   works it out from both runners' Tours. A Tour booked featuring a friend
@@ -239,6 +289,8 @@ Mate JSON (`GET /api/crew/mates`), with the mate's active Tour summarized
   "tour": {
     "id": "…", "name": "Boston Tour", "raceDate": "2027-04-19",
     "raceDistance": "fiveK|tenK|half|marathon",
+    "sport": "run",
+    "event": null,
     "featuring": {"userId": "…", "stageName": "Maya"}
   },
   "blocked": false
@@ -246,6 +298,9 @@ Mate JSON (`GET /api/crew/mates`), with the mate's active Tour summarized
 ```
 
 `tour.featuring` is `null` when the Tour wasn't booked featuring anyone.
+`tour.sport` is the Tour's Genre (`"run"` when the Tour has none, which is
+every Tour from before Genres) and `tour.event` its Opening Night event for
+Tours other than running (`null` otherwise, e.g. `"century"` for a ride).
 `GET /api/crew/mates/{userId}` returns the whole active Tour JSON as synced
 and up to 500 of their Shows (same shape as feed posts), newest Show `date`
 first. For your own id, `since` is when your account was made.
@@ -286,9 +341,15 @@ TourInvite JSON:
   "tourId": "…", "tourName": "Spring 2027 Half Tour",
   "raceDate": "2027-02-20",
   "raceDistance": "fiveK|tenK|half|marathon",
+  "sport": "run",
+  "event": null,
   "createdAt": "2026-11-22T03:04:05.678Z"
 }
 ```
+
+`sport` and `event` are read live from the sender's Tour (not copied onto
+the invite): `sport` is `"run"` when the Tour has none, `event` is `null`
+for running Tours.
 ### Profile pictures
 
 A runner's picture is their photo, else a drawn badge, else their initial
@@ -413,7 +474,10 @@ in `backend/src/sync.ts` (Shows) and `backend/src/shoutouts.ts`
 Tables:
 
 - `push_devices (token PK, user_id, platform 'ios', environment
-  'sandbox'|'production', created_at, updated_at)`, indexed on `user_id`.
+  'sandbox'|'production', created_at, updated_at, client)`, indexed on
+  `user_id`. `client` (migration `0008_genres.sql`, integer, default 1) is
+  the `X-Setlist-Client` of the app that last registered the token; every
+  `PUT /api/push/device` sets it again.
 - `crew_profiles` gains `push_shows` and `push_shoutouts` (integers,
   default 1).
 - `push_sent (from_user, to_user, kind, sent_at)`: the log behind "one Show
@@ -441,8 +505,14 @@ or fails the request. Without the three `APNS_*` secrets nothing is sent.
   `push_shows = 1` and at least one device, skipping a mate who already
   got a Show push from this owner in the last hour. Re-syncing or editing a
   Show sends nothing.
+  - A Show that isn't a Run only goes to devices whose `client` is 2 or
+    more; a Run goes to every device, as before.
   - Title `"<stageName> just played a Show"`, body `"<workout label> ·
-    <miles> mi"` (for example `Tempo · 6.2 mi`, miles to one decimal).
+    <miles> mi"` for a Run (for example `Tempo · 6.2 mi`, miles to one
+    decimal). Other Genres lead with the Genre's name (`sportName` for
+    `other`, else "Workout"): `Ride · Easy · 24.0 mi`, swims in yards
+    (`Swim · Easy · 1,650 yd`), and Strength, HIIT, Yoga or a Show with no
+    distance in minutes (`Yoga · Easy · 45 min`).
   - Data `{"type": "show", "postId": "<ownerId>:<showId>"}`.
 - **Shout-out**: after a Shout-out is added on a Show whose owner isn't the
   writer, the owner has `push_shoutouts = 1`, and neither has blocked the

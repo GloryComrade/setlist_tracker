@@ -8,6 +8,7 @@ library;
 
 import 'json_utils.dart';
 import 'show.dart';
+import 'sport.dart';
 import 'tour.dart';
 
 /// How many avatar colors there are (see `crewColor` in the UI).
@@ -108,6 +109,8 @@ class CrewTourSummary {
     required this.raceDate,
     this.raceDistance = RaceDistance.marathon,
     this.featuring,
+    this.sport = Sport.run,
+    this.event,
   });
 
   final String id;
@@ -116,6 +119,13 @@ class CrewTourSummary {
   /// Opening Night, a local calendar date.
   final DateTime raceDate;
   final RaceDistance raceDistance;
+
+  /// The Tour's Genre. Tours from before Genres (and servers that don't
+  /// send it) are running Tours.
+  final Sport sport;
+
+  /// Opening Night's event for Tours other than running, e.g. "century".
+  final String? event;
 
   /// Who that Tour was booked featuring, if anyone.
   final ({String userId, String stageName})? featuring;
@@ -128,7 +138,8 @@ class CrewTourSummary {
     featuring: t.featuring,
   );
 
-  /// `{id, name, raceDate: "YYYY-MM-DD", raceDistance, featuring}`.
+  /// `{id, name, raceDate: "YYYY-MM-DD", raceDistance, sport?, event?,
+  /// featuring}`. A missing `sport` is a Run.
   static CrewTourSummary? fromJson(Map<String, Object?>? json) {
     final date = parseDateOnly(json?['raceDate']);
     if (json == null || date == null) return null;
@@ -138,6 +149,8 @@ class CrewTourSummary {
       raceDate: date,
       raceDistance: RaceDistance.fromName(asStringOrNull(json['raceDistance'])),
       featuring: TourFeaturing.fromJson(asMap(json['featuring'])),
+      sport: Sport.fromName(asStringOrNull(json['sport'])),
+      event: asStringOrNull(json['event']),
     );
   }
 
@@ -533,6 +546,8 @@ class CrewTourInvite {
     required this.createdAt,
     this.fromColor = 0,
     this.raceDistance = RaceDistance.marathon,
+    this.sport = Sport.run,
+    this.event,
   });
 
   final String id;
@@ -546,6 +561,12 @@ class CrewTourInvite {
   final DateTime raceDate;
   final RaceDistance raceDistance;
   final DateTime createdAt;
+
+  /// The Tour's Genre; a missing `sport` is a running Tour.
+  final Sport sport;
+
+  /// Opening Night's event for Tours other than running, e.g. "century".
+  final String? event;
 
   /// What "Join the Tour" hands to Book The Tour.
   TourFeaturing get featuring => TourFeaturing(
@@ -565,8 +586,8 @@ class CrewTourInvite {
   );
 
   /// `{id, from: {userId, stageName, color}, tourId, tourName,
-  /// raceDate: "YYYY-MM-DD", raceDistance, createdAt}`. Null without a
-  /// race date.
+  /// raceDate: "YYYY-MM-DD", raceDistance, sport?, event?, createdAt}`.
+  /// Null without a race date. A missing `sport` is a Run.
   static CrewTourInvite? fromJson(Map<String, Object?> json) {
     final date = parseDateOnly(json['raceDate']);
     if (date == null) return null;
@@ -580,6 +601,8 @@ class CrewTourInvite {
       tourName: asStringOrNull(json['tourName']) ?? 'The Tour',
       raceDate: date,
       raceDistance: RaceDistance.fromName(asStringOrNull(json['raceDistance'])),
+      sport: Sport.fromName(asStringOrNull(json['sport'])),
+      event: asStringOrNull(json['event']),
       createdAt: parseDate(json['createdAt'])?.toLocal() ?? DateTime.now(),
     );
   }
