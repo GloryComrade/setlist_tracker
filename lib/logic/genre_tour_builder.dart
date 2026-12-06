@@ -551,12 +551,14 @@ class _Session {
     ),
     (Sport.strength, _) => (
       title: 'Strength',
-      detail: 'Moderate weights, smooth reps. Leave feeling better than you '
+      detail:
+          'Moderate weights, smooth reps. Leave feeling better than you '
           'came in.',
     ),
     (Sport.hiit, WorkoutType.long) => (
       title: 'Headliner',
-      detail: 'A longer circuit: 40 s on, 20 s off, with a full minute '
+      detail:
+          'A longer circuit: 40 s on, 20 s off, with a full minute '
           'between rounds.',
     ),
     (Sport.hiit, WorkoutType.tempo || WorkoutType.intervals) => (
@@ -565,7 +567,8 @@ class _Session {
     ),
     (Sport.hiit, _) => (
       title: 'HIIT',
-      detail: 'Steady circuit, 30 s on and 30 s off. Should feel '
+      detail:
+          'Steady circuit, 30 s on and 30 s off. Should feel '
           'challenging, not frantic.',
     ),
     (_, WorkoutType.long) => (
@@ -660,13 +663,9 @@ _Session _quality(Sport s, WorkoutType q, double miles, TourPaces? p) {
   final tempo = q == WorkoutType.tempo;
   switch (s) {
     case Sport.swim:
-      return _Session(
-        s,
-        q,
-        'Threshold set',
-        [_Seg(miles, _Effort.tempo)],
-        swimSetList(miles, kind: 'threshold', paces: p),
-      );
+      return _Session(s, q, 'Threshold set', [
+        _Seg(miles, _Effort.tempo),
+      ], swimSetList(miles, kind: 'threshold', paces: p));
     case Sport.row:
       final warm = _m(1500);
       final main = math.max(_m(1000), miles - warm);
@@ -710,23 +709,17 @@ _Session _quality(Sport s, WorkoutType q, double miles, TourPaces? p) {
         'Hill repeats',
         [_Seg(miles, _Effort.tempo)],
         'Find a steep hill or stairs: 6 x 3 min climbing strong, easy back '
-        'down. Carry your pack.',
+            'down. Carry your pack.',
       );
     default:
       // Walk.
       if (tempo) {
         final main = math.max(0.5, miles - 1);
-        return _Session(
-          s,
-          q,
-          'Brisk walk',
-          [
-            const _Seg(0.5, _Effort.easy),
-            _Seg(main, _Effort.tempo),
-            const _Seg(0.5, _Effort.easy),
-          ],
-          '0.5 mi easy, ${formatMiles(main)} brisk, 0.5 mi easy.',
-        );
+        return _Session(s, q, 'Brisk walk', [
+          const _Seg(0.5, _Effort.easy),
+          _Seg(main, _Effort.tempo),
+          const _Seg(0.5, _Effort.easy),
+        ], '0.5 mi easy, ${formatMiles(main)} brisk, 0.5 mi easy.');
       }
       final reps = ((miles - 1) / 0.5).floor().clamp(3, 8);
       return _Session(
@@ -742,7 +735,7 @@ _Session _quality(Sport s, WorkoutType q, double miles, TourPaces? p) {
           const _Seg(0.5, _Effort.easy),
         ],
         '0.5 mi easy, $reps x 0.25 mi as brisk as you can walk with 0.25 mi '
-        'easy between, 0.5 mi easy.',
+            'easy between, 0.5 mi easy.',
       );
   }
 }
@@ -880,12 +873,17 @@ List<_GWeek> _targets({
   for (final l in legs) {
     ratios[l.sport] = n <= 1
         ? 1.0
-        : math.min(maxRatio, math.pow(l.peakVol / l.startVol, 1 / (n - 1)))
+        : math
+              .min(maxRatio, math.pow(l.peakVol / l.startVol, 1 / (n - 1)))
               .toDouble();
-    // The Headliner grows evenly, at most 12% of its peak a week.
+    // The Headliner grows evenly, at most 12% of its peak a week (a
+    // Residency's no faster than its weekly cap).
     steps[l.sport] = n <= 1
         ? 0.0
-        : math.min(l.peakLong * 0.12, (l.peakLong - l.startLong) / (n - 1));
+        : math.min(
+            residency ? l.startLong * (maxRatio - 1) : l.peakLong * 0.12,
+            (l.peakLong - l.startLong) / (n - 1),
+          );
   }
   final peaks = {
     for (final l in legs)
@@ -912,13 +910,15 @@ List<_GWeek> _targets({
       TourCheck(
         residency ? 'A gentle build' : 'Lower peak volume',
         'Keeping increases to ${((maxRatio - 1) * 100).round()}% a week, '
-            'weeks top out near ${volumeText(totalPeak)}.',
+        'weeks top out near ${volumeText(totalPeak)}.',
       ),
     );
   }
 
   final out = <_GWeek>[];
-  final last = {for (final l in legs) l.sport: _LegTarget(l.startVol, l.startLong)};
+  final last = {
+    for (final l in legs) l.sport: _LegTarget(l.startVol, l.startLong),
+  };
   var k = 0;
   for (var i = 0; i < weeks; i++) {
     final fromEnd = weeks - 1 - i;
@@ -947,16 +947,11 @@ List<_GWeek> _targets({
         }
         k++;
         out.add(
-          _GWeek(
-            phase,
-            false,
-            switch (phase) {
-              TourPhase.rehearsals => null,
-              TourPhase.onTheRoad => WorkoutType.tempo,
-              _ => WorkoutType.intervals,
-            },
-            Map.of(last),
-          ),
+          _GWeek(phase, false, switch (phase) {
+            TourPhase.rehearsals => null,
+            TourPhase.onTheRoad => WorkoutType.tempo,
+            _ => WorkoutType.intervals,
+          }, Map.of(last)),
         );
       }
     } else if (fromEnd < taperWeeks) {
@@ -1047,7 +1042,9 @@ class GenreTourBuilder {
 
   TourBuild build(TourSetup setup, {required DateTime today}) {
     final sport = setup.sport;
-    final event = sport.isResidency ? null : (setup.event ?? sport.events.first);
+    final event = sport.isResidency
+        ? null
+        : (setup.event ?? sport.events.first);
     final rules = genreRulesFor(sport, event);
     final now = _day(today);
     final race = _day(setup.raceDate);
@@ -1079,10 +1076,12 @@ class GenreTourBuilder {
       final start = _addDays(race, -7 * weeks + 1);
       checks.add(
         TourCheck(
-          sport.isResidency ? 'The Residency starts later' : 'The Tour starts later',
+          sport.isResidency
+              ? 'The Residency starts later'
+              : 'The Tour starts later',
           '${sport.isResidency ? 'The Residency begins' : 'Rehearsals begin'} '
-              '${_dateText(start)}, ${rules.maxWeeks} weeks before $finale. '
-              'Keep up your usual training until then.',
+          '${_dateText(start)}, ${rules.maxWeeks} weeks before $finale. '
+          'Keep up your usual training until then.',
         ),
       );
     }
@@ -1345,9 +1344,7 @@ class GenreTourBuilder {
           setSport: setSport,
         );
         if (i == weeks - 1) {
-          final peak = targets
-              .map((x) => x.legs[s]!.long)
-              .fold(0.0, math.max);
+          final peak = targets.map((x) => x.legs[s]!.long).fold(0.0, math.max);
           final shake = [
             (6, 0.25),
             (4, 0.2),
@@ -1412,13 +1409,15 @@ class GenreTourBuilder {
           if (quality != null && off == qualityOffset) {
             sessions.add((off, quality));
           } else if (easyLeft > 0) {
-            sessions.add((off, _easy(s, easyEach, climb: climb(easyEach, 0.6))));
+            sessions.add((
+              off,
+              _easy(s, easyEach, climb: climb(easyEach, 0.6)),
+            ));
             easyLeft--;
           }
         }
-        return [
-          for (final (off, w) in sessions) plan(w, dayAt(off)),
-        ]..sort((a, b) => a.date.compareTo(b.date));
+        return [for (final (off, w) in sessions) plan(w, dayAt(off))]
+          ..sort((a, b) => a.date.compareTo(b.date));
       },
     );
   }
@@ -1455,6 +1454,21 @@ class GenreTourBuilder {
       volumeText: (v) => formatMinutes(v),
       residency: true,
     );
+    // One harder session every week but Rest Stops. The Headliner is the
+    // longest session; when the week's time would make the others longer,
+    // it takes an equal share instead.
+    ({bool hard, double hardMin, int easyCount, double long}) shape(_GWeek t) {
+      final leg = t.legs[s]!;
+      final hard = !t.rest && days >= 2;
+      final hardMin = hard ? math.max(20.0, leg.vol * 0.2) : 0.0;
+      final easyCount = math.max(1, days - 1 - (hard ? 1 : 0));
+      final long = math.max(
+        20.0,
+        math.max(leg.long, (leg.vol - hardMin) / (easyCount + 1)),
+      );
+      return (hard: hard, hardMin: hardMin, easyCount: easyCount, long: long);
+    }
+
     final pref = setup.venuePreference;
     final closingVenue = _eventVenue(s, null, pref);
     return _Plan(
@@ -1471,7 +1485,10 @@ class GenreTourBuilder {
         );
         final leg = t.legs[s]!;
         if (i == weeks - 1) {
-          final peak = targets.map((x) => x.legs[s]!.long).fold(0.0, math.max);
+          final peak = targets
+              .take(weeks - 1)
+              .map((x) => shape(x).long)
+              .fold(0.0, math.max);
           final before = days >= 4 ? [6, 4, 2] : [4, 2];
           final each = math.max(20.0, (leg.vol - peak * 0.75) / before.length);
           return [
@@ -1481,19 +1498,20 @@ class GenreTourBuilder {
                 _addDays(closing, -b),
               ),
             plan(
-              _residencySession(s, WorkoutType.race, peak * 0.75, closing: true),
+              _residencySession(
+                s,
+                WorkoutType.race,
+                peak * 0.75,
+                closing: true,
+              ),
               closing,
               venue: closingVenue,
             ),
           ];
         }
-        final long = math.max(20.0, leg.long);
-        // One harder session every week but Rest Stops.
-        final hard = !t.rest && days >= 2;
+        final (:hard, :hardMin, :easyCount, :long) = shape(t);
         final hardType = t.quality ?? WorkoutType.tempo;
-        final hardMin = hard ? math.max(20.0, leg.vol * 0.2) : 0.0;
         final count = days;
-        final easyCount = math.max(1, count - 1 - (hard ? 1 : 0));
         final easyEach = math.min(
           long,
           math.max(20.0, (leg.vol - long - hardMin) / easyCount),
@@ -1635,7 +1653,8 @@ class GenreTourBuilder {
               _easy(
                 Sport.ride,
                 roundFor(Sport.ride, math.max(8, legs.ride * 0.25)),
-                detail: 'Easy spin with three short race-pace bursts. Check '
+                detail:
+                    'Easy spin with three short race-pace bursts. Check '
                     'your bike.',
               ),
               _addDays(race, -4),
@@ -1667,8 +1686,9 @@ class GenreTourBuilder {
                     Sport.ride =>
                       'The ride: hold back, eat and drink on schedule. The '
                           'run starts here.',
-                    _ => 'The run: easy first mile, then race it home. Enjoy '
-                        'the show.',
+                    _ =>
+                      'The run: easy first mile, then race it home. Enjoy '
+                          'the show.',
                   },
                 ),
                 race,
@@ -1689,7 +1709,11 @@ class GenreTourBuilder {
             case 'longRide':
               sessions.add((
                 off,
-                byTime(Sport.ride, longRideMin, (m) => _headliner(Sport.ride, m)),
+                byTime(
+                  Sport.ride,
+                  longRideMin,
+                  (m) => _headliner(Sport.ride, m),
+                ),
               ));
             case 'longRun':
               sessions.add((
@@ -1697,13 +1721,9 @@ class GenreTourBuilder {
                 byTime(
                   Sport.run,
                   longRunMin,
-                  (m) => _Session(
-                    Sport.run,
-                    WorkoutType.long,
-                    'Long run',
-                    [_Seg(m, _Effort.easy)],
-                    'Steady and easy the whole way. Practice your fueling.',
-                  ),
+                  (m) => _Session(Sport.run, WorkoutType.long, 'Long run', [
+                    _Seg(m, _Effort.easy),
+                  ], 'Steady and easy the whole way. Practice your fueling.'),
                 ),
               ));
             case 'swimA':
@@ -1718,7 +1738,12 @@ class GenreTourBuilder {
                   Sport.swim,
                   swim.vol / 2,
                   (m) => base
-                      ? _quality(Sport.swim, t.quality!, m, legPaces[Sport.swim])
+                      ? _quality(
+                          Sport.swim,
+                          t.quality!,
+                          m,
+                          legPaces[Sport.swim],
+                        )
                       : _easy(Sport.swim, m),
                 ),
               ));
@@ -1729,7 +1754,9 @@ class GenreTourBuilder {
                 byTime(
                   Sport.run,
                   mins,
-                  (m) => base ? _triRunQuality(t.quality!, m) : _easy(Sport.run, m),
+                  (m) => base
+                      ? _triRunQuality(t.quality!, m)
+                      : _easy(Sport.run, m),
                 ),
               ));
             case 'ride':
@@ -1743,12 +1770,9 @@ class GenreTourBuilder {
                     Sport.ride,
                     WorkoutType.tempo,
                     'Medley',
-                    [
-                      _Seg(m * 0.3, _Effort.easy),
-                      _Seg(m * 0.7, _Effort.tempo),
-                    ],
+                    [_Seg(m * 0.3, _Effort.easy), _Seg(m * 0.7, _Effort.tempo)],
                     'Ride first: warm up, then hold a strong, steady effort. '
-                    'Then straight into the run, no rest in between.',
+                        'Then straight into the run, no rest in between.',
                     medley: true,
                   ),
                 );
@@ -1761,8 +1785,8 @@ class GenreTourBuilder {
                     'Medley',
                     [_Seg(m, _Effort.race)],
                     'Off the bike and straight out the door. Settle into '
-                    'Opening Night pace; your legs will feel odd for a few '
-                    'minutes, that is the point.',
+                        'Opening Night pace; your legs will feel odd for a few '
+                        'minutes, that is the point.',
                     medley: true,
                   ),
                 );
@@ -1779,9 +1803,7 @@ class GenreTourBuilder {
         }
         final headlinerIdx = (setup.headlinerWeekday - start.weekday) % 7;
         DateTime dayAt(int off) => _addDays(start, (headlinerIdx + off) % 7);
-        final out = [
-          for (final (off, w) in sessions) plan(w, dayAt(off)),
-        ];
+        final out = [for (final (off, w) in sessions) plan(w, dayAt(off))];
         // Stable: same-day sessions keep their order (ride before run).
         mergeSort(out, (a, b) => a.date.compareTo(b.date));
         return out;
@@ -1868,7 +1890,10 @@ String formatMinutes(double minutes) {
 /// [GenreRules.suggestWeeks] weeks out.
 DateTime suggestedGenreDate(DateTime today, TourSport sport, TourEvent? event) {
   if (sport.isRun) {
-    return suggestedRaceDate(today, event?.raceDistance ?? RaceDistance.marathon);
+    return suggestedRaceDate(
+      today,
+      event?.raceDistance ?? RaceDistance.marathon,
+    );
   }
   final d = _addDays(_day(today), genreRulesFor(sport, event).suggestWeeks * 7);
   return _addDays(d, (DateTime.sunday - d.weekday) % 7);
@@ -1926,26 +1951,24 @@ PlannedShow lighterGenreShow(Tour tour, PlannedShow p, double share) {
       : WorkoutType.easy;
   final _Session w;
   if (!s.hasDistance) {
-    final mins = math.max(20.0, (p.plannedDurationSeconds ?? 1800) / 60 * share);
+    final mins = math.max(
+      20.0,
+      (p.plannedDurationSeconds ?? 1800) / 60 * share,
+    );
     w = _residencySession(s, type, mins);
   } else {
-    final miles = roundFor(s, math.max(_minSession(s), p.distanceMiles * share));
+    final miles = roundFor(
+      s,
+      math.max(_minSession(s), p.distanceMiles * share),
+    );
     final climb = p.climbFeet == null ? null : (p.climbFeet! * share).round();
     w = type == WorkoutType.long
         ? _headliner(s, miles, climb: climb)
         : _easy(s, miles, climb: climb);
   }
-  final built = GenreTourBuilder(() => p.id)._planned(
-    w,
-    p.date,
-    paces,
-    p.venue,
-    setSport: p.sport != null,
-  );
-  return built.copyWith(
-    rescheduledFrom: p.rescheduledFrom,
-    skipped: p.skipped,
-  );
+  final built = GenreTourBuilder(() => p.id)
+      ._planned(w, p.date, paces, p.venue, setSport: p.sport != null);
+  return built.copyWith(rescheduledFrom: p.rescheduledFrom, skipped: p.skipped);
 }
 
 /// [p] with every pace [share] quicker (0.03 = 3%). Distances stay the
