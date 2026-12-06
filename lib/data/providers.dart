@@ -122,7 +122,11 @@ final tourProgressProvider = Provider<Map<String, Show>>((ref) {
   for (final p in tour.allShows) {
     if (done.containsKey(p.id)) continue;
     final same = unlinkedByDay[p.date];
-    if (same != null && same.isNotEmpty) done[p.id] = same.removeLast();
+    if (same == null || same.isEmpty) continue;
+    // Only a Show of the plan's Genre: a yoga class doesn't tick off a run.
+    final sport = p.sportIn(tour);
+    final i = same.lastIndexWhere((s) => s.sport == sport);
+    if (i >= 0) done[p.id] = same.removeAt(i);
   }
   return done;
 });

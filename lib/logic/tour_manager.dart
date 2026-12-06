@@ -7,9 +7,12 @@ import 'dart:math' as math;
 
 import '../models/enums.dart';
 import '../models/show.dart';
+import '../models/sport.dart';
 import '../models/tour.dart';
+import 'genre_tour_builder.dart';
 import 'show_math.dart';
 import 'tour_builder.dart';
+import 'tour_format.dart';
 
 /// A run this many sec/mi under the plan counts as "faster than planned".
 const double kFasterBySeconds = 15;
@@ -37,6 +40,22 @@ bool _isHard(WorkoutType t) =>
 
 bool _isEasy(WorkoutType t) =>
     t == WorkoutType.easy || t == WorkoutType.recovery;
+
+/// A planned Show's size in words. Running Tours read exactly as before.
+String _amount(Tour tour, PlannedShow p) => tour.sport.isRun
+    ? formatMiles(p.distanceMiles)
+    : plannedAmountText(p.sportIn(tour), p);
+
+/// A week's planned volume in words.
+String _weekAmount(Tour tour, TourWeek w) => tour.sport.isRun
+    ? formatMiles(w.plannedMiles)
+    : tourVolumeText(tour, miles: w.plannedMiles, seconds: w.plannedSeconds);
+
+/// Genre Tours: a pace update needs Shows at least this much faster.
+const double kGenreFasterShare = 0.04;
+
+/// Genre Tours: most a single pace update moves things.
+const double kGenreMaxPaceShift = 0.04;
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 String _dayName(DateTime d) => _weekdays[d.weekday - 1];
@@ -166,7 +185,7 @@ TourSuggestion? missedShowSuggestion(
         open.firstOrNull;
   }
 
-  final what = '${p.title} (${formatMiles(p.distanceMiles)})';
+  final what = '${p.title} (${_amount(tour, p)})';
   if (target != null) {
     final to = target;
     return TourSuggestion(
@@ -205,6 +224,8 @@ TourSuggestion? missedShowSuggestion(
     final swap = active
         .where(
           (s) =>
+              // A missed swim is only made up with a swim (and so on).
+              s.sportIn(tour) == p.sportIn(tour) &&
               _isEasy(s.workoutType) &&
               !s.date.isBefore(today) &&
               !done.containsKey(s.id) &&
@@ -216,10 +237,14 @@ TourSuggestion? missedShowSuggestion(
         key: 'missed:${p.id}',
         kind: SuggestionKind.missedShow,
         title: 'Missed: $what',
-        message:
-            'The rest of the week is full. Run it on ${_dayText(swap.date)} '
-            'in place of the ${formatMiles(swap.distanceMiles)} '
-            '${swap.title.toLowerCase()} run, which gets skipped.',
+        message: tour.sport.isRun
+            ? 'The rest of the week is full. Run it on ${_dayText(swap.date)} '
+                  'in place of the ${formatMiles(swap.distanceMiles)} '
+                  '${swap.title.toLowerCase()} run, which gets skipped.'
+            : 'The rest of the week is full. Do it on '
+                  '${_dayText(swap.date)} in place of the '
+                  '${_amount(tour, swap)} ${swap.title.toLowerCase()}, which '
+                  'gets skipped.',
         applyLabel: 'Swap with ${_dayName(swap.date)}',
         apply: (at) => _replaceShows(
           tour,
@@ -253,7 +278,8 @@ TourSuggestion? missedShowSuggestion(
     kind: SuggestionKind.missedShow,
     title: 'Missed: $what',
     message:
-        "There's no open day left this week that won't pile runs up. "
+        "There's no open day left this week that won't pile "
+        '${tour.sport.isRun ? 'runs' : 'sessions'} up. '
         'Skip it and keep the rest of the week as planned.',
     applyLabel: 'Skip it',
     apply: (at) => _replaceShows(
@@ -284,20 +310,31 @@ TourSuggestion? lighterWeekSuggestion(
   required DateTime now,
 }) {
   final today = _day(now);
-  final easy =
-      shows
-          .where(
-            (s) =>
-                !s.isDeleted &&
-                _isEasy(s.workoutType) &&
-                !_day(s.date).isAfter(today),
-          )
-          .toList()
-        ..sort((a, b) => b.date.compareTo(a.date));
-  if (easy.length < kInARow) return null;
-  final recent = easy.take(kInARow).toList();
-  if (recent.any((s) => s.effort < kHardEffort)) return null;
-  if (_day(recent.last.date).isBefore(_addDays(today, -14))) return null;
+  // Within one Genre: a triathlete's three easy swims, rides or runs.
+  List<Show>? recent;
+  Sport? genre;
+  for (final g in tour.sport.sports) {
+    final easy =
+        shows
+            .where(
+              (s) =>
+                  !s.isDeleted &&
+                  s.sport == g &&
+                  _isEasy(s.workoutType) &&
+                  !_day(s.date).isAfter(today),
+            )
+            .toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
+    if (easy.length < kInARow) continue;
+    final last = easy.take(kInARow).toList();
+    if (last.any((s) => s.effort < kHardEffort)) continue;
+    if (_day(last.last.date).isBefore(_addDays(today, -14))) continue;
+    if (recent == null || last.first.date.isAfter(recent.first.date)) {
+      recent = last;
+      genre = g;
+    }
+  }
+  if (recent == null || genre == null) return null;
 
   final current = tour.weekContaining(today);
   final next = current == null
@@ -314,6 +351,8 @@ TourSuggestion? lighterWeekSuggestion(
     for (final s in next.shows)
       s.skipped
           ? s
+          : !tour.sport.isRun
+          ? lighterGenreShow(tour, s, kLighterWeekShare)
           : replanShow(
               s,
               type: _isHard(s.workoutType) && s.workoutType != WorkoutType.long
@@ -326,19 +365,22 @@ TourSuggestion? lighterWeekSuggestion(
               paces: tour.paces,
             ),
   ];
-  final newMiles = newShows
-      .where((s) => !s.skipped)
-      .fold(0.0, (sum, s) => sum + s.distanceMiles);
+  final newWeek = next.copyWith(shows: newShows);
+  final before = _weekAmount(tour, next);
+  final after = _weekAmount(tour, newWeek);
+  final word = sessionWords(genre);
+  final workout = tour.sport.isRun
+      ? 'the workout becomes an easy run'
+      : 'workouts become easy ${sessionWords(tour.sport.mainSport)}';
 
   return TourSuggestion(
     key: 'lighter:${recent.first.id}',
     kind: SuggestionKind.lighterWeek,
-    title: 'Your easy runs feel hard',
+    title: 'Your easy $word feel hard',
     message:
-        'Your last $kInARow easy runs were all effort $kHardEffort or higher. '
-        'That can mean tired legs. Make week ${next.number} a Rest Stop: '
-        '${formatMiles(next.plannedMiles)} becomes about '
-        '${formatMiles(newMiles)}, and the workout becomes an easy run.',
+        'Your last $kInARow easy $word were all effort $kHardEffort or '
+        'higher. That can mean tired legs. Make week ${next.number} a Rest '
+        'Stop: $before becomes about $after, and $workout.',
     applyLabel: 'Make it a Rest Stop',
     apply: (at) => _replaceShows(
       tour,
@@ -347,9 +389,7 @@ TourSuggestion? lighterWeekSuggestion(
       TourAdjustment(
         kind: AdjustmentKind.lighterWeek,
         at: at,
-        note:
-            'Week ${next.number} made a Rest Stop '
-            '(${formatMiles(next.plannedMiles)} to ${formatMiles(newMiles)})',
+        note: 'Week ${next.number} made a Rest Stop ($before to $after)',
       ),
       isRestStop: true,
     ),
@@ -368,6 +408,9 @@ TourSuggestion? fasterPacesSuggestion(
   required Map<String, Show> done,
   required DateTime now,
 }) {
+  if (!tour.sport.isRun) {
+    return _genreFasterPaces(tour, done: done, now: now);
+  }
   final paces = tour.paces;
   if (paces == null) return null;
   final today = _day(now);
@@ -382,6 +425,8 @@ TourSuggestion? fasterPacesSuggestion(
     final s = done[p.id];
     final target = p.targetPaceSecondsPerMile;
     if (s == null || target == null) continue;
+    // Only a run says anything about running paces.
+    if (s.sport != Sport.run) continue;
     if (lastUpdate != null && !s.date.isAfter(lastUpdate)) continue;
     if (!(_isEasy(p.workoutType) || p.workoutType == WorkoutType.long)) {
       continue;
@@ -441,4 +486,99 @@ TourSuggestion? fasterPacesSuggestion(
       ],
     ),
   );
+}
+
+/// Faster than planned on a Genre Tour: the last [kInARow] easy sessions
+/// and Headliners of one Genre were all at least 4% quicker than planned
+/// at effort 6 or lower. Each Genre's paces move on their own.
+TourSuggestion? _genreFasterPaces(
+  Tour tour, {
+  required Map<String, Show> done,
+  required DateTime now,
+}) {
+  final today = _day(now);
+  final lastUpdate = tour.adjustments
+      .where((a) => a.kind == AdjustmentKind.paces)
+      .map((a) => a.at.toLocal())
+      .fold<DateTime?>(null, (m, a) => m == null || a.isAfter(m) ? a : m);
+  for (final g in tour.sport.sports) {
+    final paces = tour.pacesFor(g);
+    if (paces == null || !g.hasDistance) continue;
+    final runs = <({Show show, double gap})>[];
+    for (final p in tour.allShows) {
+      final s = done[p.id];
+      final target = p.targetPaceSecondsPerMile;
+      if (s == null || target == null || p.sportIn(tour) != g) continue;
+      if (s.sport != g) continue;
+      if (lastUpdate != null && !s.date.isAfter(lastUpdate)) continue;
+      if (!(_isEasy(p.workoutType) || p.workoutType == WorkoutType.long)) {
+        continue;
+      }
+      final pace = s.paceSecondsPerMile;
+      if (pace == null) continue;
+      runs.add((show: s, gap: (target - pace) / target));
+    }
+    runs.sort((a, b) => b.show.date.compareTo(a.show.date));
+    if (runs.length < kInARow) continue;
+    final recent = runs.take(kInARow).toList();
+    if (_day(recent.last.show.date).isBefore(_addDays(today, -21))) continue;
+    if (recent.any((r) => r.gap < kGenreFasterShare || r.show.effort > 6)) {
+      continue;
+    }
+    final gaps = recent.map((r) => r.gap).toList()..sort();
+    final median = gaps[gaps.length ~/ 2];
+    final shift = math.min(kGenreMaxPaceShift, (median * 100).floor() / 100);
+    if (shift <= 0) continue;
+    final updated = fasterGenrePaces(paces, shift);
+    final pct = (shift * 100).round();
+    final words = sessionWords(g);
+    final machine = switch (g) {
+      Sport.ride => 'trainer speeds',
+      Sport.walk => 'treadmill speeds',
+      _ => 'planned times',
+    };
+    return TourSuggestion(
+      key: 'paces:${recent.first.show.id}',
+      kind: SuggestionKind.fasterPaces,
+      title: "You're ahead of the plan",
+      message:
+          'Your last $kInARow easy $words and Headliners were about '
+          '${(median * 100).round()}% faster than planned and felt '
+          'comfortable. Update every ${sessionWord(g)} pace by $pct%? Easy '
+          'becomes ${plannedPaceText(g, updated.easySlow, withUnit: false)}–'
+          '${plannedPaceText(g, updated.easyFast)}, and $machine for the rest '
+          'of The Tour change to match.',
+      applyLabel: 'Update paces',
+      apply: (at) => tour.copyWith(
+        paces: tour.sport.isTriathlon ? null : updated,
+        legPaces: tour.sport.isTriathlon
+            ? {...tour.legPaces, g: updated}
+            : null,
+        weeks: [
+          for (final w in tour.weeks)
+            w.copyWith(
+              shows: [
+                for (final s in w.shows)
+                  s.sportIn(tour) != g ||
+                          s.date.isBefore(today) ||
+                          done.containsKey(s.id)
+                      ? s
+                      : speedUpGenreShow(s, shift),
+              ],
+            ),
+        ],
+        adjustments: [
+          ...tour.adjustments,
+          TourAdjustment(
+            kind: AdjustmentKind.paces,
+            at: at,
+            note:
+                '${g.label} paces $pct% faster; predicted Opening Night '
+                '${formatDuration(updated.predictedRaceSeconds)}',
+          ),
+        ],
+      ),
+    );
+  }
+  return null;
 }

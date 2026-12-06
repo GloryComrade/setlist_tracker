@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/crew/tour_invites_controller.dart';
 import '../../models/crew.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/sport_glyph.dart';
 import 'crew_widgets.dart';
 import 'tour_invite_picker.dart';
 
@@ -66,8 +67,20 @@ class _TourInviteCardState extends ConsumerState<TourInviteCard> {
   @override
   Widget build(BuildContext context) {
     final i = widget.invite;
-    final race = tourRaceLine(i.raceDistance, i.raceDate);
-    final countdown = openingNightLine(i.raceDate);
+    final race = tourRaceLine(
+      i.raceDistance,
+      i.raceDate,
+      sport: i.sport,
+      event: i.event,
+    );
+    final countdown = openingNightLine(i.raceDate, finale: i.sport.finale);
+    final raceText = Text(
+      race,
+      style: const TextStyle(
+        color: StageColors.textMuted,
+        fontWeight: FontWeight.w600,
+      ),
+    );
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
@@ -105,13 +118,23 @@ class _TourInviteCardState extends ConsumerState<TourInviteCard> {
                           style: const TextStyle(fontSize: 16, height: 1.35),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          race,
-                          style: const TextStyle(
-                            color: StageColors.textMuted,
-                            fontWeight: FontWeight.w600,
+                        if (i.sport.isRun)
+                          raceText
+                        else
+                          Row(
+                            children: [
+                              for (final s in i.sport.sports) ...[
+                                SportGlyph(
+                                  s,
+                                  size: 16,
+                                  color: StageColors.textMuted,
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              const SizedBox(width: 2),
+                              Expanded(child: raceText),
+                            ],
                           ),
-                        ),
                         if (countdown != null)
                           Text(
                             countdown,

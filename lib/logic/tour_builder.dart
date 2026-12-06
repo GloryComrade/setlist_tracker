@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../models/enums.dart';
 import '../models/tour.dart';
 import '../models/track.dart';
+import 'genre_tour_builder.dart';
 import 'show_math.dart';
 
 const double kMarathonMiles = kFullMarathonMiles;
@@ -505,6 +506,13 @@ class TourBuilder {
   final String Function() _newId;
 
   TourBuild build(TourSetup setup, {DateTime? today}) {
+    // Every other Genre has its own rules (lib/logic/genre_tour_builder.dart);
+    // running Tours go on exactly as before.
+    if (!setup.sport.isRun) {
+      return GenreTourBuilder(
+        _newId,
+      ).build(setup, today: _day(today ?? DateTime.now()));
+    }
     final now = _day(today ?? DateTime.now());
     final race = _day(setup.raceDate);
     final checks = <TourCheck>[];
