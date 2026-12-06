@@ -3,8 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/providers.dart';
+import '../../data/settings/your_genres.dart';
+import '../../models/enums.dart';
 import '../../models/saved_mix.dart';
+import '../../models/sport.dart';
 import '../../models/track.dart';
+import '../widgets/genre_chips.dart';
 import '../widgets/stage_widgets.dart';
 import '../widgets/track_editor.dart';
 
@@ -25,6 +29,9 @@ class _SavedMixScreenState extends ConsumerState<SavedMixScreen> {
   final _gym = TextEditingController();
   final _treadmill = TextEditingController();
   List<Track> _tracks = [];
+
+  /// Run or Walk (a treadmill Mix) or Ride (a trainer Mix).
+  Sport _sport = Sport.run;
   SavedMix? _existing;
   bool _loading = true;
 
@@ -44,6 +51,7 @@ class _SavedMixScreenState extends ConsumerState<SavedMixScreen> {
         _gym.text = mix.gymName ?? '';
         _treadmill.text = mix.treadmillName ?? '';
         _tracks = [...mix.tracks];
+        _sport = mix.sport;
       }
     }
     if (mounted) setState(() => _loading = false);
@@ -77,6 +85,9 @@ class _SavedMixScreenState extends ConsumerState<SavedMixScreen> {
             gymName: _blankToNull(_gym.text),
             treadmillName: _blankToNull(_treadmill.text),
             tracks: _tracks,
+            sport: _sport,
+            // Fields from a newer build go back as they came.
+            unknownFields: _existing?.unknownFields ?? const {},
             createdAt: _existing?.createdAt ?? now,
             updatedAt: now,
           ),
@@ -90,6 +101,14 @@ class _SavedMixScreenState extends ConsumerState<SavedMixScreen> {
     await ref.read(savedMixRepositoryProvider).delete(id);
     if (mounted) leaveScreen(context, fallback: '/backstage');
   }
+
+  void _setSport(Sport s) => setState(() {
+    // A trainer has no incline; treadmill Tracks keep theirs.
+    if (!s.hasIncline) {
+      _tracks = [for (final t in _tracks) t.copyWith(inclinePercent: 0)];
+    }
+    _sport = s;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -116,59 +135,76 @@ class _SavedMixScreenState extends ConsumerState<SavedMixScreen> {
           ),
         ],
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            MaxWidth(
-              child: SectionCard(
-                title: 'The Mix',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: Form(key: _formKey, child: _body()),
+    );
+  }
+
+  Widget _body() {
+    // Mixes are for machines with Tracks: Run and Walk (treadmill), Ride
+    // (trainer). Only the ones in Your Genres, plus this Mix's own.
+    final yours = ref.watch(yourGenresProvider);
+    final genres = [
+      for (final s in Sport.values)
+        if (s.hasTracks && (yours.contains(s) || s == _sport)) s,
+    ];
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        MaxWidth(
+          child: SectionCard(
+            title: 'The Mix',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _name,
+                  decoration: const InputDecoration(
+                    labelText: 'Name',
+                    hintText: 'e.g. Hill Pyramid',
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? 'Name the Mix' : null,
+                ),
+                if (genres.length > 1) ...[
+                  const SizedBox(height: 16),
+                  GenreChips(
+                    genres: genres,
+                    selected: _sport,
+                    onSelected: _setSport,
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Row(
                   children: [
-                    TextFormField(
-                      controller: _name,
-                      decoration: const InputDecoration(
-                        labelText: 'Name',
-                        hintText: 'e.g. Hill Pyramid',
+                    Expanded(
+                      child: TextFormField(
+                        controller: _gym,
+                        decoration: const InputDecoration(labelText: 'Gym'),
                       ),
-                      textCapitalization: TextCapitalization.words,
-                      validator: (v) =>
-                          (v ?? '').trim().isEmpty ? 'Name the Mix' : null,
                     ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _gym,
-                            decoration: const InputDecoration(labelText: 'Gym'),
-                          ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _treadmill,
+                        decoration: InputDecoration(
+                          labelText: venueName(_sport, Venue.studio),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _treadmill,
-                            decoration: const InputDecoration(
-                              labelText: 'Treadmill',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    TrackEditor(
-                      tracks: _tracks,
-                      onChanged: (t) => setState(() => _tracks = t),
+                      ),
                     ),
                   ],
                 ),
-              ),
+                const SizedBox(height: 16),
+                TrackEditor(
+                  tracks: _tracks,
+                  sport: _sport,
+                  onChanged: (t) => setState(() => _tracks = t),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

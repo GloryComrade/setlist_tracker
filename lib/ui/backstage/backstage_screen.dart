@@ -5,12 +5,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers.dart';
 import '../../data/remote/backend_config.dart';
+import '../../data/settings/your_genres.dart';
 import '../../logic/show_math.dart';
 import '../../models/gear.dart';
 import '../../models/saved_mix.dart';
+import '../../models/sport.dart';
 import '../../theme/app_theme.dart';
 import '../records/records_entry.dart';
 import '../widgets/open_link.dart';
+import '../widgets/sport_glyph.dart';
 import '../widgets/stage_widgets.dart';
 import 'apple_health_card.dart';
 import 'backstage_pass_card.dart';
@@ -27,9 +30,10 @@ class BackstageScreen extends ConsumerWidget {
     final mixes = ref.watch(savedMixesProvider).value ?? const <SavedMix>[];
     final active = gear.where((g) => !g.retired).toList();
     final retired = gear.where((g) => g.retired).toList();
+    final genres = ref.watch(yourGenresProvider);
 
     Future<void> addGear() async {
-      final g = await showGearDialog(context);
+      final g = await showGearDialog(context, genres: genres);
       if (g != null) await ref.read(gearRepositoryProvider).save(g);
     }
 
@@ -99,10 +103,16 @@ class BackstageScreen extends ConsumerWidget {
                       label: const Text('Add'),
                     ),
                     child: mixes.isEmpty
-                        ? const Text(
-                            'A Saved Mix is a treadmill setup you can load into a '
-                            'Studio Session in one tap.',
-                            style: TextStyle(color: StageColors.textMuted),
+                        ? Text(
+                            genres.contains(Sport.ride)
+                                ? 'A Saved Mix is a treadmill or trainer setup '
+                                      'you can load into a Studio Session in '
+                                      'one tap.'
+                                : 'A Saved Mix is a treadmill setup you can '
+                                      'load into a Studio Session in one tap.',
+                            style: const TextStyle(
+                              color: StageColors.textMuted,
+                            ),
                           )
                         : Column(
                             children: [for (final m in mixes) _MixTile(mix: m)],
@@ -172,7 +182,7 @@ class _GearTile extends ConsumerWidget {
       leading: CircleAvatar(
         backgroundColor: gear.retired ? StageColors.outline : StageColors.amber,
         child: Icon(
-          Icons.directions_run,
+          sportIcon(gear.sports.first),
           color: gear.retired ? StageColors.textMuted : Colors.black,
         ),
       ),
@@ -183,12 +193,22 @@ class _GearTile extends ConsumerWidget {
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
-      subtitle: Text(formatMiles(miles)),
+      // Running Gear reads as before; other Gear says what it's for.
+      subtitle: Text(
+        gear.sports.length == 1 && gear.sports.first == Sport.run
+            ? formatMiles(miles)
+            : '${gear.sports.map((s) => s.label).join(', ')} · '
+                  '${formatMiles(miles)}',
+      ),
       trailing: PopupMenuButton<String>(
         onSelected: (action) async {
           switch (action) {
             case 'edit':
-              final g = await showGearDialog(context, existing: gear);
+              final g = await showGearDialog(
+                context,
+                existing: gear,
+                genres: ref.read(yourGenresProvider),
+              );
               if (g != null) await repo.save(g);
             case 'retire':
               await repo.save(gear.copyWith(retired: !gear.retired));
@@ -232,6 +252,7 @@ class _MixTile extends StatelessWidget {
       ),
       subtitle: Text(
         [
+          if (mix.sport != Sport.run) mix.sport.label,
           '${mix.tracks.length} Tracks',
           formatDuration(t.durationSeconds),
           formatMiles(t.distanceMiles),

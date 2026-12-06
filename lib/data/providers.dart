@@ -81,15 +81,22 @@ final savedMixesProvider = StreamProvider<List<SavedMix>>(
 final gearMilesProvider = Provider<Map<String, double>>((ref) {
   final gear = ref.watch(gearListProvider).value ?? const <Gear>[];
   final shows = ref.watch(showsProvider).value ?? const <Show>[];
+  return gearMiles(gear, shows);
+});
+
+/// Starting miles plus the miles of every Show that used the Gear, counting
+/// only Shows of the Genres it's for (running Gear counts Runs, as always).
+Map<String, double> gearMiles(List<Gear> gear, List<Show> shows) {
+  final byId = {for (final g in gear) g.id: g};
   final miles = {for (final g in gear) g.id: g.startingMiles};
   for (final s in shows) {
-    final id = s.gearId;
-    if (id != null && miles.containsKey(id)) {
-      miles[id] = miles[id]! + s.distanceMiles;
+    final g = byId[s.gearId];
+    if (g != null && g.fits(s.sport)) {
+      miles[g.id] = miles[g.id]! + s.distanceMiles;
     }
   }
   return miles;
-});
+}
 
 /// The active Tour: the newest one booked. Null before the first booking.
 final activeTourProvider = StreamProvider<Tour?>(
