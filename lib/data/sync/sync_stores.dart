@@ -21,7 +21,11 @@ final outboxStore = stringMapStoreFactory.store('sync_outbox');
 final syncMetaStore = StoreRef<String, Object?>('sync_meta');
 
 const ownerKey = 'owner';
-String pullCursorKey(String table) => 'pull/$table';
+/// Each table's pull bookmark. "pull2/" since Genres: the server never sent
+/// older builds anything but Runs, so the first sync after updating starts
+/// over and pulls the whole Setlist once. Rows already here are skipped
+/// (they aren't newer), so the re-pull changes nothing that's already right.
+String pullCursorKey(String table) => 'pull2/$table';
 
 String outboxKey(String store, String id) => '$store/$id';
 

@@ -3,9 +3,10 @@ import 'entity.dart';
 import 'enums.dart';
 import 'json_utils.dart';
 import 'song.dart';
+import 'sport.dart';
 import 'venue_details.dart';
 
-/// One run.
+/// One workout: a run, ride, swim or any other Genre ([sport]).
 class Show implements Entity {
   const Show({
     required this.id,
@@ -27,7 +28,20 @@ class Show implements Entity {
     this.plannedShowId,
     this.healthWorkoutId,
     this.crewPrivate = false,
+    this.sport = Sport.run,
+    this.sportName,
+    this.extras,
+    this.unknownFields = const {},
   });
+
+  /// Keys this build reads. Anything else in a saved Show came from a newer
+  /// build and is kept as it is ([unknownFields]).
+  static const knownKeys = {
+    'schemaVersion', 'id', 'date', 'venue', 'workoutType', 'distanceMiles',
+    'durationSeconds', 'effort', 'feel', 'notes', 'gearId', 'song', 'studio',
+    'live', 'plannedShowId', 'healthWorkoutId', 'crewPrivate', 'sport',
+    'sportName', 'extras', 'createdAt', 'updatedAt', 'deletedAt',
+  };
 
   @override
   final String id;
@@ -64,6 +78,25 @@ class Show implements Entity {
   /// "Keep off the Crew": the runner's Crew never sees this Show. Everything
   /// else on the Setlist is visible to the Crew.
   final bool crewPrivate;
+
+  /// The Genre. Shows saved before Genres are Runs.
+  final Sport sport;
+
+  /// The Genre's name when [sport] is [Sport.other], e.g. "Pickleball".
+  final String? sportName;
+
+  /// Genre-specific numbers (watts, laps, stroke rate...).
+  final ShowExtras? extras;
+
+  /// Fields from a newer app build, saved back untouched so an edit here
+  /// never erases them.
+  final Map<String, Object?> unknownFields;
+
+  /// "Pickleball" for a named Other, else the Genre's label.
+  String get sportLabel {
+    final n = sportName?.trim();
+    return sport == Sport.other && n != null && n.isNotEmpty ? n : sport.label;
+  }
 
   @override
   final DateTime createdAt;
@@ -102,6 +135,10 @@ class Show implements Entity {
     plannedShowId: plannedShowId,
     healthWorkoutId: healthWorkoutId ?? this.healthWorkoutId,
     crewPrivate: crewPrivate ?? this.crewPrivate,
+    sport: sport,
+    sportName: sportName,
+    extras: extras,
+    unknownFields: unknownFields,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt ?? this.deletedAt,
@@ -109,6 +146,8 @@ class Show implements Entity {
 
   @override
   Map<String, Object?> toJson() => {
+    // Fields from newer builds first, so this build's own fields win.
+    ...unknownFields,
     'schemaVersion': kSchemaVersion,
     'id': id,
     // No "Z": this is the runner's local wall-clock time.
@@ -134,6 +173,11 @@ class Show implements Entity {
     'healthWorkoutId': healthWorkoutId,
     // Absent means false, so Shows saved before the Crew read the same.
     if (crewPrivate) 'crewPrivate': true,
+    // Always written, even for Runs: the server tells Genre builds from
+    // older ones by it (backend/src/sync.ts GENRE_FIELDS).
+    'sport': sport.name,
+    'sportName': sport == Sport.other ? sportName : null,
+    'extras': extras == null || extras!.isEmpty ? null : extras!.toJson(),
     'createdAt': utcString(createdAt),
     'updatedAt': utcString(updatedAt),
     'deletedAt': deletedAt == null ? null : utcString(deletedAt!),
@@ -171,6 +215,13 @@ class Show implements Entity {
       plannedShowId: asStringOrNull(json['plannedShowId']),
       healthWorkoutId: asStringOrNull(json['healthWorkoutId']),
       crewPrivate: json['crewPrivate'] == true,
+      sport: Sport.fromName(asStringOrNull(json['sport'])),
+      sportName: asStringOrNull(json['sportName']),
+      extras: ShowExtras.fromJson(asMap(json['extras'])),
+      unknownFields: {
+        for (final e in json.entries)
+          if (!knownKeys.contains(e.key)) e.key: e.value,
+      },
       createdAt: created,
       updatedAt: parseDate(json['updatedAt']) ?? created,
       deletedAt: parseDate(json['deletedAt']),
