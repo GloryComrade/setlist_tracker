@@ -18,8 +18,16 @@ class Gear implements Entity {
   });
 
   static const knownKeys = {
-    'schemaVersion', 'id', 'name', 'brand', 'startingMiles', 'retired',
-    'sports', 'createdAt', 'updatedAt', 'deletedAt',
+    'schemaVersion',
+    'id',
+    'name',
+    'brand',
+    'startingMiles',
+    'retired',
+    'sports',
+    'createdAt',
+    'updatedAt',
+    'deletedAt',
   };
 
   @override

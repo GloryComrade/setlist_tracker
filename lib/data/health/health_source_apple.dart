@@ -268,7 +268,10 @@ class AppleHealthSource implements HealthSource {
   HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING ||
   HealthWorkoutActivityType.FUNCTIONAL_STRENGTH_TRAINING ||
   HealthWorkoutActivityType.STRENGTH_TRAINING => (Sport.strength, true),
-  HealthWorkoutActivityType.HIGH_INTENSITY_INTERVAL_TRAINING => (Sport.hiit, null),
+  HealthWorkoutActivityType.HIGH_INTENSITY_INTERVAL_TRAINING => (
+    Sport.hiit,
+    null,
+  ),
   HealthWorkoutActivityType.YOGA => (Sport.yoga, null),
   _ => (Sport.other, null),
 };
@@ -276,20 +279,24 @@ class AppleHealthSource implements HealthSource {
 /// The Health type a [sport] Show is saved as.
 HealthWorkoutActivityType healthTypeFor(Sport sport, {required bool indoor}) =>
     switch (sport) {
-      Sport.run => indoor
-          ? HealthWorkoutActivityType.RUNNING_TREADMILL
-          : HealthWorkoutActivityType.RUNNING,
+      Sport.run =>
+        indoor
+            ? HealthWorkoutActivityType.RUNNING_TREADMILL
+            : HealthWorkoutActivityType.RUNNING,
       Sport.walk => HealthWorkoutActivityType.WALKING,
       Sport.hike => HealthWorkoutActivityType.HIKING,
-      Sport.ride => indoor
-          ? HealthWorkoutActivityType.BIKING_STATIONARY
-          : HealthWorkoutActivityType.BIKING,
-      Sport.swim => indoor
-          ? HealthWorkoutActivityType.SWIMMING_POOL
-          : HealthWorkoutActivityType.SWIMMING_OPEN_WATER,
-      Sport.row => indoor
-          ? HealthWorkoutActivityType.ROWING_MACHINE
-          : HealthWorkoutActivityType.ROWING,
+      Sport.ride =>
+        indoor
+            ? HealthWorkoutActivityType.BIKING_STATIONARY
+            : HealthWorkoutActivityType.BIKING,
+      Sport.swim =>
+        indoor
+            ? HealthWorkoutActivityType.SWIMMING_POOL
+            : HealthWorkoutActivityType.SWIMMING_OPEN_WATER,
+      Sport.row =>
+        indoor
+            ? HealthWorkoutActivityType.ROWING_MACHINE
+            : HealthWorkoutActivityType.ROWING,
       Sport.strength => HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING,
       Sport.hiit => HealthWorkoutActivityType.HIGH_INTENSITY_INTERVAL_TRAINING,
       Sport.yoga => HealthWorkoutActivityType.YOGA,

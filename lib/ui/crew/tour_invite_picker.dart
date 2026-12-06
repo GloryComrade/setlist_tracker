@@ -13,9 +13,14 @@ import 'crew_widgets.dart';
 
 final _raceDay = DateFormat('EEE, MMM d');
 
-/// "Half Marathon · Sat, Feb 20".
-String tourRaceLine(RaceDistance distance, DateTime raceDate) =>
-    '${distance.label} · ${_raceDay.format(raceDate)}';
+/// "Half Marathon · Sat, Feb 20", "Century · Sat, Jun 5",
+/// "Yoga Residency · Sun, Mar 7".
+String tourRaceLine(
+  RaceDistance distance,
+  DateTime raceDate, {
+  TourSport sport = TourSport.run,
+  TourEvent? event,
+}) => '${tourRaceLabel(sport, event, distance)} · ${_raceDay.format(raceDate)}';
 
 /// "Invite sent to Maya.", "Invites sent to Maya and Jordan."
 String tourInvitesSentLine(List<String> names) {
@@ -34,6 +39,8 @@ Map<String, String> tourInviteUnavailable(
   required DateTime raceDate,
   required RaceDistance raceDistance,
   String? featuringId,
+  TourSport sport = TourSport.run,
+  TourEvent? event,
 }) => {
   for (final m in crew)
     if (m.userId == featuringId)
@@ -44,6 +51,10 @@ Map<String, String> tourInviteUnavailable(
           m.tour!.raceDistance,
           raceDate,
           raceDistance,
+          aSport: m.tour!.sport,
+          aEvent: m.tour!.event,
+          bSport: sport,
+          bEvent: event,
         ))
       m.userId: 'Co-headlining',
 };
@@ -140,10 +151,14 @@ class BringYourCrewSection extends ConsumerWidget {
     required this.selected,
     required this.onChanged,
     this.featuringId,
+    this.sport = TourSport.run,
+    this.event,
   });
 
   final DateTime raceDate;
   final RaceDistance raceDistance;
+  final TourSport sport;
+  final TourEvent? event;
   final Set<String> selected;
   final void Function(String userId, bool on) onChanged;
 
@@ -197,6 +212,8 @@ class BringYourCrewSection extends ConsumerWidget {
                   raceDate: raceDate,
                   raceDistance: raceDistance,
                   featuringId: featuringId,
+                  sport: sport,
+                  event: event,
                 ),
               ),
             ],
@@ -256,6 +273,8 @@ class _TourInviteSheetState extends ConsumerState<_TourInviteSheet> {
       raceDate: tour.setup.raceDate,
       raceDistance: tour.setup.raceDistance,
       featuringId: tour.featuring?.userId,
+      sport: tour.sport,
+      event: tour.event,
     );
     final n = _selected.length;
     return SafeArea(
@@ -269,13 +288,13 @@ class _TourInviteSheetState extends ConsumerState<_TourInviteSheet> {
             const SizedBox(height: 6),
             Text(
               '${tour.name} · '
-              '${tourRaceLine(tour.setup.raceDistance, tour.setup.raceDate)}',
+              '${tourRaceLine(tour.setup.raceDistance, tour.setup.raceDate, sport: tour.sport, event: tour.event)}',
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
             Text(
               crew.isEmpty
-                  ? 'Your Crew is empty. Invite a running friend first, then '
+                  ? 'Your Crew is empty. Invite a friend first, then '
                         'ask them onto this Tour.'
                   : 'They get an invite on The Crew tab to book their own Tour '
                         'for the same Opening Night.',

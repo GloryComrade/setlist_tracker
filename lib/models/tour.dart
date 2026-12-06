@@ -1,7 +1,11 @@
 import 'entity.dart';
 import 'enums.dart';
 import 'json_utils.dart';
+import 'sport.dart';
+import 'tour_sport.dart';
 import 'track.dart';
+
+export 'tour_sport.dart';
 
 /// 26.2 miles, as the Tour models store it.
 const double kFullMarathonMiles = 26.2;
@@ -111,7 +115,70 @@ class TourSetup {
     this.goalTimeSeconds,
     this.recentRace,
     this.easyPaceSecondsPerMile,
+    this.sport = TourSport.run,
+    this.event,
+    this.eventMiles,
+    this.eventClimbFeet,
+    this.weeklyMinutes,
+    this.longestMinutes,
+    this.swim500Seconds,
+    this.rideMph,
+    this.row500Seconds,
+    this.unknownFields = const {},
   });
+
+  /// Keys this build reads inside `setup`. Anything else came from a newer
+  /// build and is saved back untouched ([unknownFields]).
+  static const knownKeys = {
+    'raceDate',
+    'raceDistance',
+    'goal',
+    'goalTimeSeconds',
+    'currentWeeklyMiles',
+    'longestRecentRunMiles',
+    'recentRace',
+    'easyPaceSecondsPerMile',
+    'daysPerWeek',
+    'headlinerWeekday',
+    'venuePreference',
+    'eventMiles',
+    'eventClimbFeet',
+    'weeklyMinutes',
+    'longestMinutes',
+    'swim500Seconds',
+    'rideMph',
+    'row500Seconds',
+  };
+
+  /// The Tour type. Saved top level on the Tour (`sport`), not in `setup`.
+  final TourSport sport;
+
+  /// Opening Night for a non-running Tour. Saved top level (`event`). Null
+  /// for running Tours (they use [raceDistance]) and Residencies.
+  final TourEvent? event;
+
+  /// Hike: the big hike's miles and elevation gain.
+  final double? eventMiles;
+  final int? eventClimbFeet;
+
+  /// Triathlon and Residency: training time a week now, and the longest
+  /// recent session, in minutes. (Distance Genres use
+  /// [currentWeeklyMiles] and [longestRecentRunMiles], in miles; swims are
+  /// stored in miles too.)
+  final double? weeklyMinutes;
+  final double? longestMinutes;
+
+  /// Swim (and triathlon): a 500 yard test time.
+  final int? swim500Seconds;
+
+  /// Ride (and triathlon): recent average speed.
+  final double? rideMph;
+
+  /// Row: 2K split, seconds per 500 m.
+  final double? row500Seconds;
+
+  /// Setup fields from a newer app build, kept as they are.
+  final Map<String, Object?> unknownFields;
 
   /// Opening Night, a local calendar date (no time).
   final DateTime raceDate;
@@ -135,6 +202,7 @@ class TourSetup {
   final VenuePreference venuePreference;
 
   Map<String, Object?> toJson() => {
+    ...unknownFields,
     'raceDate': dateOnlyString(raceDate),
     'raceDistance': raceDistance.name,
     'goal': goal.name,
@@ -146,9 +214,23 @@ class TourSetup {
     'daysPerWeek': daysPerWeek,
     'headlinerWeekday': headlinerWeekday,
     'venuePreference': venuePreference.name,
+    // Genre answers: only written when set, so running setups save exactly
+    // as before.
+    if (eventMiles != null) 'eventMiles': eventMiles,
+    if (eventClimbFeet != null) 'eventClimbFeet': eventClimbFeet,
+    if (weeklyMinutes != null) 'weeklyMinutes': weeklyMinutes,
+    if (longestMinutes != null) 'longestMinutes': longestMinutes,
+    if (swim500Seconds != null) 'swim500Seconds': swim500Seconds,
+    if (rideMph != null) 'rideMph': rideMph,
+    if (row500Seconds != null) 'row500Seconds': row500Seconds,
   };
 
-  factory TourSetup.fromJson(Map<String, Object?> json) => TourSetup(
+  /// [sport] and [event] come from the Tour's top level.
+  factory TourSetup.fromJson(
+    Map<String, Object?> json, {
+    TourSport sport = TourSport.run,
+    TourEvent? event,
+  }) => TourSetup(
     raceDate: parseDateOnly(json['raceDate']) ?? DateTime.now(),
     raceDistance: RaceDistance.fromName(asStringOrNull(json['raceDistance'])),
     goal: TourGoal.fromName(asStringOrNull(json['goal'])),
@@ -164,7 +246,35 @@ class TourSetup {
     venuePreference: VenuePreference.fromName(
       asStringOrNull(json['venuePreference']),
     ),
+    sport: sport,
+    event: event,
+    eventMiles: asDoubleOrNull(json['eventMiles']),
+    eventClimbFeet: json['eventClimbFeet'] == null
+        ? null
+        : asInt(json['eventClimbFeet']),
+    weeklyMinutes: asDoubleOrNull(json['weeklyMinutes']),
+    longestMinutes: asDoubleOrNull(json['longestMinutes']),
+    swim500Seconds: json['swim500Seconds'] == null
+        ? null
+        : asInt(json['swim500Seconds']),
+    rideMph: asDoubleOrNull(json['rideMph']),
+    row500Seconds: asDoubleOrNull(json['row500Seconds']),
+    unknownFields: {
+      for (final e in json.entries)
+        if (!knownKeys.contains(e.key)) e.key: e.value,
+    },
   );
+
+  /// Opening Night's distance in miles: the event's, the hike's, or the
+  /// race's. Zero for Residencies and triathlons.
+  double get eventDistanceMiles {
+    final e = event;
+    if (sport.isRun || e == null) {
+      return sport.isRun ? raceDistance.miles : 0;
+    }
+    if (e == TourEvent.bigHike) return eventMiles ?? 0;
+    return e.miles;
+  }
 }
 
 /// Training paces in seconds per mile. Null on effort-only Tours.
@@ -251,9 +361,47 @@ class PlannedShow {
     this.tracks = const [],
     this.rescheduledFrom,
     this.skipped = false,
+    this.sport,
+    this.climbFeet,
+    this.medley = false,
+    this.unknownFields = const {},
   });
 
+  static const knownKeys = {
+    'id',
+    'date',
+    'workoutType',
+    'distanceMiles',
+    'venue',
+    'title',
+    'detail',
+    'targetPaceSecondsPerMile',
+    'plannedDurationSeconds',
+    'tracks',
+    'rescheduledFrom',
+    'skipped',
+    'sport',
+    'climbFeet',
+    'medley',
+  };
+
   final String id;
+
+  /// The Genre. Null means the Tour's own ([sportIn]); running Tours never
+  /// set it. A triathlon sets it on every Show (swim, ride or run).
+  final Sport? sport;
+
+  /// Hikes: planned elevation gain in feet.
+  final int? climbFeet;
+
+  /// Part of a triathlon Medley: a ride straight into a run.
+  final bool medley;
+
+  /// Fields from a newer app build, kept as they are.
+  final Map<String, Object?> unknownFields;
+
+  /// This Show's Genre on [tour].
+  Sport sportIn(Tour tour) => sport ?? tour.sport.mainSport;
 
   /// Local calendar date.
   final DateTime date;
@@ -310,9 +458,14 @@ class PlannedShow {
     tracks: tracks ?? this.tracks,
     rescheduledFrom: rescheduledFrom ?? this.rescheduledFrom,
     skipped: skipped ?? this.skipped,
+    sport: sport,
+    climbFeet: climbFeet,
+    medley: medley,
+    unknownFields: unknownFields,
   );
 
   Map<String, Object?> toJson() => {
+    ...unknownFields,
     'id': id,
     'date': dateOnlyString(date),
     'workoutType': workoutType.name,
@@ -327,6 +480,9 @@ class PlannedShow {
         ? null
         : dateOnlyString(rescheduledFrom!),
     'skipped': skipped,
+    if (sport != null) 'sport': sport!.name,
+    if (climbFeet != null) 'climbFeet': climbFeet,
+    if (medley) 'medley': true,
   };
 
   factory PlannedShow.fromJson(Map<String, Object?> json) => PlannedShow(
@@ -344,6 +500,15 @@ class PlannedShow {
     tracks: asMapList(json['tracks']).map(Track.fromJson).toList(),
     rescheduledFrom: parseDateOnly(json['rescheduledFrom']),
     skipped: json['skipped'] == true,
+    sport: json['sport'] == null
+        ? null
+        : Sport.fromName(asStringOrNull(json['sport'])),
+    climbFeet: json['climbFeet'] == null ? null : asInt(json['climbFeet']),
+    medley: json['medley'] == true,
+    unknownFields: {
+      for (final e in json.entries)
+        if (!knownKeys.contains(e.key)) e.key: e.value,
+    },
   );
 }
 
@@ -371,6 +536,11 @@ class TourWeek {
   double get plannedMiles => shows
       .where((s) => !s.skipped)
       .fold(0.0, (sum, s) => sum + s.distanceMiles);
+
+  /// Planned time, for Tours measured in hours (triathlon, Residency).
+  int get plannedSeconds => shows
+      .where((s) => !s.skipped)
+      .fold(0, (sum, s) => sum + (s.plannedDurationSeconds ?? 0));
 
   TourWeek copyWith({bool? isRestStop, List<PlannedShow>? shows}) => TourWeek(
     number: number,
@@ -460,6 +630,8 @@ class TourFeaturing {
     required this.raceDate,
     required this.raceDistance,
     this.tourName,
+    this.sport = TourSport.run,
+    this.event,
   });
 
   final String userId;
@@ -467,6 +639,13 @@ class TourFeaturing {
   final DateTime raceDate;
   final RaceDistance raceDistance;
   final String? tourName;
+
+  /// Their Tour's Genre and event (missing = a running Tour).
+  final TourSport sport;
+  final TourEvent? event;
+
+  /// "Half Marathon", "Century", "Yoga Residency".
+  String get raceLabel => tourRaceLabel(sport, event, raceDistance);
 
   Map<String, Object?> toJson() => {'userId': userId, 'stageName': stageName};
 
@@ -480,17 +659,31 @@ class TourFeaturing {
   }
 }
 
-/// True when two Tours race the same Opening Night.
+/// True when two Tours race the same Opening Night: same Genre, same event
+/// (the race distance for running Tours) and same date.
 bool sameRace(
   DateTime aDate,
   RaceDistance aDistance,
   DateTime bDate,
-  RaceDistance bDistance,
-) =>
-    aDistance == bDistance &&
+  RaceDistance bDistance, {
+  TourSport aSport = TourSport.run,
+  TourEvent? aEvent,
+  TourSport bSport = TourSport.run,
+  TourEvent? bEvent,
+}) =>
+    aSport == bSport &&
+    (aSport.isRun ? aDistance == bDistance : aEvent == bEvent) &&
     aDate.year == bDate.year &&
     aDate.month == bDate.month &&
     aDate.day == bDate.day;
+
+/// What a Tour is for, in a few words: "Half Marathon", "Century",
+/// "Olympic triathlon", "Yoga Residency".
+String tourRaceLabel(TourSport sport, TourEvent? event, RaceDistance d) {
+  if (sport.isRun) return d.label;
+  if (sport.isResidency) return '${sport.label} Residency';
+  return event?.label ?? sport.label;
+}
 
 /// A training plan: every week from the first Rehearsal to Opening Night.
 class Tour implements Entity {
@@ -507,11 +700,58 @@ class Tour implements Entity {
     this.dismissed = const [],
     this.featuring,
     this.deletedAt,
+    this.legPaces = const {},
+    this.unknownFields = const {},
   });
+
+  /// Top-level keys this build reads. Anything else came from a newer build
+  /// and is saved back untouched ([unknownFields]).
+  static const knownKeys = {
+    'schemaVersion',
+    'id',
+    'name',
+    'setup',
+    'paces',
+    'weeks',
+    'warnings',
+    'adjustments',
+    'dismissed',
+    'featuring',
+    'createdAt',
+    'updatedAt',
+    'deletedAt',
+    'sport',
+    'event',
+    'legPaces',
+  };
 
   @override
   final String id;
   final String name;
+
+  /// The Tour type (missing = run). Lives on [setup] in memory and is saved
+  /// top level, where the server reads it.
+  TourSport get sport => setup.sport;
+
+  /// Opening Night's event for non-running Tours (saved top level).
+  TourEvent? get event => setup.event;
+
+  /// "Half Marathon", "Century", "Yoga Residency".
+  String get raceLabel => tourRaceLabel(sport, event, setup.raceDistance);
+
+  /// A triathlon's paces, one set per Genre (swim, ride, run). Single-Genre
+  /// Tours keep theirs in [paces].
+  final Map<Sport, TourPaces> legPaces;
+
+  /// Fields from a newer app build, kept as they are.
+  final Map<String, Object?> unknownFields;
+
+  /// Paces for [s] on this Tour, or null (by feel).
+  TourPaces? pacesFor(Sport s) =>
+      sport.isTriathlon ? legPaces[s] : (sport.counts(s) ? paces : null);
+
+  /// Whether a Show of Genre [s] counts toward this Tour.
+  bool counts(Sport s) => sport.counts(s);
 
   /// The Crew friend this Tour was booked featuring, if any.
   final ({String userId, String stageName})? featuring;
@@ -572,6 +812,7 @@ class Tour implements Entity {
     List<TourWeek>? weeks,
     List<TourAdjustment>? adjustments,
     List<String>? dismissed,
+    Map<Sport, TourPaces>? legPaces,
   }) => Tour(
     id: id,
     name: name,
@@ -585,10 +826,14 @@ class Tour implements Entity {
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt ?? this.deletedAt,
+    legPaces: legPaces ?? this.legPaces,
+    unknownFields: unknownFields,
   );
 
   @override
   Map<String, Object?> toJson() => {
+    // Fields from newer builds first, so this build's own fields win.
+    ...unknownFields,
     'schemaVersion': kSchemaVersion,
     'id': id,
     'name': name,
@@ -606,16 +851,30 @@ class Tour implements Entity {
     'createdAt': utcString(createdAt),
     'updatedAt': utcString(updatedAt),
     'deletedAt': deletedAt == null ? null : utcString(deletedAt!),
+    // Top level, where the server reads them. Running Tours write neither,
+    // so they save exactly as they did before Genres.
+    if (!sport.isRun) 'sport': sport.name,
+    if (!sport.isRun && event != null) 'event': event!.key,
+    if (legPaces.isNotEmpty)
+      'legPaces': {
+        for (final e in legPaces.entries) e.key.name: e.value.toJson(),
+      },
   };
 
   factory Tour.fromJson(Map<String, Object?> json) {
     final created = parseDate(json['createdAt']) ?? DateTime.now().toUtc();
     final rawWarnings = json['warnings'];
     final rawDismissed = json['dismissed'];
+    final sport = TourSport.fromName(asStringOrNull(json['sport']));
+    final legs = asMap(json['legPaces']) ?? const {};
     return Tour(
       id: '${json['id']}',
       name: asStringOrNull(json['name']) ?? 'The Tour',
-      setup: TourSetup.fromJson(asMap(json['setup']) ?? const {}),
+      setup: TourSetup.fromJson(
+        asMap(json['setup']) ?? const {},
+        sport: sport,
+        event: TourEvent.fromKey(sport, asStringOrNull(json['event'])),
+      ),
       paces: TourPaces.fromJson(asMap(json['paces'])),
       weeks: asMapList(json['weeks']).map(TourWeek.fromJson).toList(),
       warnings: rawWarnings is List
@@ -631,6 +890,14 @@ class Tour implements Entity {
       createdAt: created,
       updatedAt: parseDate(json['updatedAt']) ?? created,
       deletedAt: parseDate(json['deletedAt']),
+      legPaces: {
+        for (final e in legs.entries)
+          Sport.fromName(e.key): ?TourPaces.fromJson(asMap(e.value)),
+      },
+      unknownFields: {
+        for (final e in json.entries)
+          if (!knownKeys.contains(e.key)) e.key: e.value,
+      },
     );
   }
 }

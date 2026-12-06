@@ -37,10 +37,29 @@ class Show implements Entity {
   /// Keys this build reads. Anything else in a saved Show came from a newer
   /// build and is kept as it is ([unknownFields]).
   static const knownKeys = {
-    'schemaVersion', 'id', 'date', 'venue', 'workoutType', 'distanceMiles',
-    'durationSeconds', 'effort', 'feel', 'notes', 'gearId', 'song', 'studio',
-    'live', 'plannedShowId', 'healthWorkoutId', 'crewPrivate', 'sport',
-    'sportName', 'extras', 'createdAt', 'updatedAt', 'deletedAt',
+    'schemaVersion',
+    'id',
+    'date',
+    'venue',
+    'workoutType',
+    'distanceMiles',
+    'durationSeconds',
+    'effort',
+    'feel',
+    'notes',
+    'gearId',
+    'song',
+    'studio',
+    'live',
+    'plannedShowId',
+    'healthWorkoutId',
+    'crewPrivate',
+    'sport',
+    'sportName',
+    'extras',
+    'createdAt',
+    'updatedAt',
+    'deletedAt',
   };
 
   @override

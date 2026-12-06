@@ -19,7 +19,13 @@ IconData sportIcon(Sport sport) => switch (sport) {
 
 /// A Genre's glyph with its name for screen readers.
 class SportGlyph extends StatelessWidget {
-  const SportGlyph(this.sport, {super.key, this.size = 18, this.color, this.label});
+  const SportGlyph(
+    this.sport, {
+    super.key,
+    this.size = 18,
+    this.color,
+    this.label,
+  });
 
   final Sport sport;
   final double size;

@@ -8,7 +8,6 @@ library;
 
 import 'json_utils.dart';
 import 'show.dart';
-import 'sport.dart';
 import 'tour.dart';
 
 /// How many avatar colors there are (see `crewColor` in the UI).
@@ -109,7 +108,7 @@ class CrewTourSummary {
     required this.raceDate,
     this.raceDistance = RaceDistance.marathon,
     this.featuring,
-    this.sport = Sport.run,
+    this.sport = TourSport.run,
     this.event,
   });
 
@@ -120,12 +119,12 @@ class CrewTourSummary {
   final DateTime raceDate;
   final RaceDistance raceDistance;
 
-  /// The Tour's Genre. Tours from before Genres (and servers that don't
-  /// send it) are running Tours.
-  final Sport sport;
+  /// The Tour's Genre and event (missing = a running Tour).
+  final TourSport sport;
+  final TourEvent? event;
 
-  /// Opening Night's event for Tours other than running, e.g. "century".
-  final String? event;
+  /// "Half Marathon", "Century", "Yoga Residency".
+  String get raceLabel => tourRaceLabel(sport, event, raceDistance);
 
   /// Who that Tour was booked featuring, if anyone.
   final ({String userId, String stageName})? featuring;
@@ -136,30 +135,37 @@ class CrewTourSummary {
     raceDate: t.setup.raceDate,
     raceDistance: t.setup.raceDistance,
     featuring: t.featuring,
+    sport: t.sport,
+    event: t.event,
   );
 
-  /// `{id, name, raceDate: "YYYY-MM-DD", raceDistance, sport?, event?,
-  /// featuring}`. A missing `sport` is a Run.
+  /// `{id, name, raceDate: "YYYY-MM-DD", raceDistance, sport, event,
+  /// featuring}`. No `sport` is a running Tour.
   static CrewTourSummary? fromJson(Map<String, Object?>? json) {
     final date = parseDateOnly(json?['raceDate']);
     if (json == null || date == null) return null;
+    final sport = TourSport.fromName(asStringOrNull(json['sport']));
     return CrewTourSummary(
       id: '${json['id']}',
       name: asStringOrNull(json['name']) ?? 'The Tour',
       raceDate: date,
       raceDistance: RaceDistance.fromName(asStringOrNull(json['raceDistance'])),
       featuring: TourFeaturing.fromJson(asMap(json['featuring'])),
-      sport: Sport.fromName(asStringOrNull(json['sport'])),
-      event: asStringOrNull(json['event']),
+      sport: sport,
+      event: TourEvent.fromKey(sport, asStringOrNull(json['event'])),
     );
   }
 
-  /// True when [tour] races the same Opening Night as this one.
+  /// True when [tour] is the same Genre, event and Opening Night as this one.
   bool sameRaceAs(Tour tour) => sameRace(
     raceDate,
     raceDistance,
     tour.setup.raceDate,
     tour.setup.raceDistance,
+    aSport: sport,
+    aEvent: event,
+    bSport: tour.sport,
+    bEvent: tour.event,
   );
 }
 
@@ -489,7 +495,15 @@ class CrewWeekProgress {
     required this.showsPlanned,
     required this.miles,
     required this.plannedMiles,
+    this.sport = TourSport.run,
+    this.seconds = 0,
   });
+
+  /// The Tour's Genre, so the week reads in its units.
+  final TourSport sport;
+
+  /// Time logged so far this week (triathlon and Residency weeks).
+  final int seconds;
 
   final TourWeek week;
   final int showsDone;
@@ -505,21 +519,24 @@ class CrewWeekProgress {
   static CrewWeekProgress? of(Tour tour, List<Show> shows, DateTime today) {
     final week = tour.weekContaining(today);
     if (week == null) return null;
+    // Only the Tour's own Genre counts (a triathlon's swims, rides, runs).
     final inWeek = shows
-        .where((s) => !s.isDeleted && week.contains(s.date))
+        .where(
+          (s) => !s.isDeleted && week.contains(s.date) && tour.counts(s.sport),
+        )
         .toList();
     final planned = week.shows.where((p) => !p.skipped).toList();
     final linked = {for (final s in inWeek) ?s.plannedShowId};
     final freeDays = [
       for (final s in inWeek)
         if (s.plannedShowId == null)
-          DateTime(s.date.year, s.date.month, s.date.day),
+          (DateTime(s.date.year, s.date.month, s.date.day), s.sport),
     ];
     var done = 0;
     for (final p in planned) {
       if (linked.contains(p.id)) {
         done++;
-      } else if (freeDays.remove(p.date)) {
+      } else if (freeDays.remove((p.date, p.sportIn(tour)))) {
         done++;
       }
     }
@@ -529,6 +546,8 @@ class CrewWeekProgress {
       showsPlanned: planned.length,
       miles: inWeek.fold(0.0, (t, s) => t + s.distanceMiles),
       plannedMiles: week.plannedMiles,
+      sport: tour.sport,
+      seconds: inWeek.fold(0, (t, s) => t + s.durationSeconds),
     );
   }
 }
@@ -546,9 +565,16 @@ class CrewTourInvite {
     required this.createdAt,
     this.fromColor = 0,
     this.raceDistance = RaceDistance.marathon,
-    this.sport = Sport.run,
+    this.sport = TourSport.run,
     this.event,
   });
+
+  /// Their Tour's Genre and event (missing = a running Tour).
+  final TourSport sport;
+  final TourEvent? event;
+
+  /// "Half Marathon", "Century", "Yoga Residency".
+  String get raceLabel => tourRaceLabel(sport, event, raceDistance);
 
   final String id;
   final String fromUserId;
@@ -562,12 +588,6 @@ class CrewTourInvite {
   final RaceDistance raceDistance;
   final DateTime createdAt;
 
-  /// The Tour's Genre; a missing `sport` is a running Tour.
-  final Sport sport;
-
-  /// Opening Night's event for Tours other than running, e.g. "century".
-  final String? event;
-
   /// What "Join the Tour" hands to Book The Tour.
   TourFeaturing get featuring => TourFeaturing(
     userId: fromUserId,
@@ -575,19 +595,25 @@ class CrewTourInvite {
     raceDate: raceDate,
     raceDistance: raceDistance,
     tourName: tourName,
+    sport: sport,
+    event: event,
   );
 
-  /// True when [tour] races the same Opening Night.
+  /// True when [tour] is the same Genre, event and Opening Night.
   bool sameRaceAs(Tour tour) => sameRace(
     raceDate,
     raceDistance,
     tour.setup.raceDate,
     tour.setup.raceDistance,
+    aSport: sport,
+    aEvent: event,
+    bSport: tour.sport,
+    bEvent: tour.event,
   );
 
   /// `{id, from: {userId, stageName, color}, tourId, tourName,
-  /// raceDate: "YYYY-MM-DD", raceDistance, sport?, event?, createdAt}`.
-  /// Null without a race date. A missing `sport` is a Run.
+  /// raceDate: "YYYY-MM-DD", raceDistance, createdAt}`. Null without a
+  /// race date.
   static CrewTourInvite? fromJson(Map<String, Object?> json) {
     final date = parseDateOnly(json['raceDate']);
     if (date == null) return null;
@@ -601,9 +627,12 @@ class CrewTourInvite {
       tourName: asStringOrNull(json['tourName']) ?? 'The Tour',
       raceDate: date,
       raceDistance: RaceDistance.fromName(asStringOrNull(json['raceDistance'])),
-      sport: Sport.fromName(asStringOrNull(json['sport'])),
-      event: asStringOrNull(json['event']),
       createdAt: parseDate(json['createdAt'])?.toLocal() ?? DateTime.now(),
+      sport: TourSport.fromName(asStringOrNull(json['sport'])),
+      event: TourEvent.fromKey(
+        TourSport.fromName(asStringOrNull(json['sport'])),
+        asStringOrNull(json['event']),
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sembast/sembast_memory.dart';
+import 'package:setlist_tracker/models/tour_sport.dart';
 import 'package:setlist_tracker/app.dart';
 import 'package:setlist_tracker/data/auth/auth_service.dart';
 import 'package:setlist_tracker/data/crew/crew_controller.dart';
@@ -539,7 +540,7 @@ void main() {
         'name': 'Boston',
         'raceDate': '2027-04-19',
       })!;
-      expect(old.sport, Sport.run);
+      expect(old.sport, TourSport.run);
       expect(old.event, isNull);
       final ride = CrewTourSummary.fromJson({
         'id': 't',
@@ -548,8 +549,8 @@ void main() {
         'sport': 'ride',
         'event': 'century',
       })!;
-      expect(ride.sport, Sport.ride);
-      expect(ride.event, 'century');
+      expect(ride.sport, TourSport.ride);
+      expect(ride.event?.key, 'century');
       final invite = CrewTourInvite.fromJson({
         'id': 'i',
         'from': {'userId': 'u', 'stageName': 'Ryan'},
@@ -558,8 +559,8 @@ void main() {
         'sport': 'swim',
         'event': 'mile',
       })!;
-      expect(invite.sport, Sport.swim);
-      expect(invite.event, 'mile');
+      expect(invite.sport, TourSport.swim);
+      expect(invite.event?.key, 'mile');
     });
   });
 }

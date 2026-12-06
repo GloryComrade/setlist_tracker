@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/crew/crew_controller.dart';
 import '../../logic/gps_math.dart';
 import '../../logic/show_math.dart';
-import '../../logic/spoken.dart';
+import '../../logic/spoken.dart' hide spokenSportNumbers;
 import '../../logic/sport_format.dart';
 import '../../logic/sport_spoken.dart';
 import '../../models/crew.dart';

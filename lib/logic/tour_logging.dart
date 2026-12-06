@@ -3,6 +3,7 @@ library;
 
 import '../models/enums.dart';
 import '../models/show.dart';
+import '../models/sport.dart';
 import '../models/tour.dart';
 import '../models/track.dart';
 import '../models/venue_details.dart';
@@ -17,9 +18,11 @@ int plannedEffortFor(WorkoutType t) => switch (t) {
   WorkoutType.race => 9,
 };
 
-/// Whether "Done as planned" has enough to log: a distance and a time.
-bool canLogAsPlanned(PlannedShow p) =>
-    p.distanceMiles > 0 && (p.plannedDurationSeconds ?? 0) > 0;
+/// Whether "Done as planned" has enough to log: a distance and a time (just
+/// a time for Strength, HIIT and Yoga).
+bool canLogAsPlanned(PlannedShow p, {Sport sport = Sport.run}) =>
+    (p.distanceMiles > 0 || !sport.hasDistance) &&
+    (p.plannedDurationSeconds ?? 0) > 0;
 
 /// When the logged Show happened: now if it's today, else 7 AM that day.
 DateTime plannedShowTime(PlannedShow p, DateTime now) {
@@ -30,11 +33,18 @@ DateTime plannedShowTime(PlannedShow p, DateTime now) {
   return sameDay ? now : DateTime(p.date.year, p.date.month, p.date.day, 7);
 }
 
-/// A Show filled in from the plan. Studio Sessions copy the Track list, so
-/// their totals come from the Tracks just like a hand-logged one.
-Show showFromPlan(PlannedShow p, {required String id, required DateTime now}) {
+/// A Show filled in from the plan, in the plan's Genre ([sport]; a running
+/// Tour's Shows are Runs). Studio Sessions copy the Track list (treadmill or
+/// trainer), so their totals come from the Tracks just like a hand-logged
+/// one. A hike keeps its planned climb and goes on the trail.
+Show showFromPlan(
+  PlannedShow p, {
+  required String id,
+  required DateTime now,
+  Sport sport = Sport.run,
+}) {
   final studio = p.venue == Venue.studio;
-  final tracks = studio ? p.tracks : const <Track>[];
+  final tracks = studio && sport.hasTracks ? p.tracks : const <Track>[];
   final fromTracks = studio && tracks.isNotEmpty;
   final totalsSeconds = fromTracks ? tracks.last.endSeconds : null;
   final totalsMiles = fromTracks
@@ -45,7 +55,7 @@ Show showFromPlan(PlannedShow p, {required String id, required DateTime now}) {
     date: plannedShowTime(p, now),
     venue: p.venue,
     workoutType: p.workoutType,
-    distanceMiles: totalsMiles ?? p.distanceMiles,
+    distanceMiles: sport.hasDistance ? totalsMiles ?? p.distanceMiles : 0,
     durationSeconds: totalsSeconds ?? p.plannedDurationSeconds ?? 0,
     effort: plannedEffortFor(p.workoutType),
     feel: Feel.good,
@@ -54,7 +64,15 @@ Show showFromPlan(PlannedShow p, {required String id, required DateTime now}) {
     studio: studio
         ? StudioDetails(tracks: tracks, useTrackTotals: fromTracks)
         : null,
-    live: studio ? null : const LiveDetails(),
+    live: studio
+        ? null
+        : sport == Sport.hike
+        ? LiveDetails(
+            surface: Surface.trail,
+            elevationGainFt: p.climbFeet?.toDouble(),
+          )
+        : const LiveDetails(),
+    sport: sport,
     createdAt: now,
     updatedAt: now,
   );

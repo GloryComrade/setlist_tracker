@@ -137,9 +137,9 @@ List<Show> genreShows(Iterable<Show> shows, Sport? genre) => [
 ];
 
 /// The Tour that charts with [genre]: a Tour counts only its own Genre's
-/// Shows. Every Tour today is a running Tour, so it charts with Runs alone.
+/// Shows. A triathlon mixes three Genres, so it charts with none of them.
 Tour? tourForGenre(Tour? tour, Sport? genre) =>
-    genre == Sport.run ? tour : null;
+    tour != null && genre != null && tour.sport.sport == genre ? tour : null;
 
 /// Weekly volume for [genre] in its [ChartScale], oldest week first. The
 /// fields of [WeekMiles] hold that unit (yards, hours) for other Genres.

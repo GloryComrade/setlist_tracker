@@ -21,8 +21,16 @@ class SavedMix implements Entity {
   });
 
   static const knownKeys = {
-    'schemaVersion', 'id', 'name', 'gymName', 'treadmillName', 'tracks',
-    'sport', 'createdAt', 'updatedAt', 'deletedAt',
+    'schemaVersion',
+    'id',
+    'name',
+    'gymName',
+    'treadmillName',
+    'tracks',
+    'sport',
+    'createdAt',
+    'updatedAt',
+    'deletedAt',
   };
 
   /// Run, Walk (treadmill) or Ride (trainer). Mixes from before Genres are

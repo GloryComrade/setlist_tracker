@@ -68,6 +68,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Genres: the quiz opens on the Genre cards with Run picked.
+    if (featuring == null) {
+      expect(find.text('Pick a Genre'), findsOneWidget);
+      await tester.tap(find.byType(StageButton));
+      await tester.pumpAndSettle();
+    }
   }
 
   bool nextEnabled(WidgetTester tester) =>

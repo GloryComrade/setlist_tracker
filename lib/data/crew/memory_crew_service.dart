@@ -386,6 +386,8 @@ class MemoryCrewService implements CrewService {
           tourName: tour.name,
           raceDate: tour.setup.raceDate,
           raceDistance: tour.setup.raceDistance,
+          sport: tour.sport,
+          event: tour.event,
           createdAt: r.createdAt,
         ),
       );
