@@ -9,7 +9,10 @@ import '../../data/push/push_controller.dart';
 import '../../data/push/push_service.dart';
 import '../../data/remote/backend_config.dart';
 import '../../data/settings/app_settings.dart';
+import '../../data/settings/your_genres.dart';
 import '../../models/crew.dart';
+import '../../models/show.dart';
+import '../../models/sport.dart';
 import '../../models/tour.dart';
 import '../../theme/app_theme.dart';
 import '../backstage/backstage_pass_card.dart';
@@ -17,6 +20,7 @@ import '../crew/crew_sheets.dart';
 import '../crew/crew_widgets.dart';
 import '../tour/tour_widgets.dart';
 import '../widgets/open_link.dart';
+import '../widgets/sport_glyph.dart';
 import '../widgets/stage_widgets.dart';
 import 'profile_picture.dart';
 
@@ -57,6 +61,8 @@ class SettingsScreen extends ConsumerWidget {
                 children: [
                   _ProfileSection(crew: crew),
                   if (crew.profile != null) ...[gap, _CrewSection(crew: crew)],
+                  gap,
+                  const _GenresSection(),
                   gap,
                   const _TourSection(),
                   gap,
@@ -421,6 +427,78 @@ class _SongSection extends ConsumerWidget {
   }
 }
 
+// ---- Your Genres ----
+
+/// Which Genres Book a Show offers. Runs only until the runner picks more;
+/// Genres already on the Setlist always stay.
+class _GenresSection extends ConsumerWidget {
+  const _GenresSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final picked = ref.watch(appSettingsProvider.select((s) => s.genres));
+    final shows = ref.watch(showsProvider).value ?? const <Show>[];
+    final logged = loggedGenres(shows);
+    final settings = ref.read(appSettingsProvider.notifier);
+    final on = {...picked, ...logged};
+
+    void toggle(Sport s, bool select) {
+      if (!select && logged.contains(s)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${s.plural} stay: you have some on the Setlist.'),
+          ),
+        );
+        return;
+      }
+      final next = {...picked};
+      select ? next.add(s) : next.remove(s);
+      if (next.isEmpty && logged.isEmpty) return; // Keep at least one.
+      settings.update(
+        (st) => st.copyWith(
+          genres: [
+            for (final g in Sport.values)
+              if (next.contains(g)) g,
+          ],
+        ),
+      );
+    }
+
+    return SectionCard(
+      title: 'Your Genres',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _Muted(
+            'What you log. These show up when you book a Show or go Live.',
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final s in Sport.values)
+                FilterChip(
+                  avatar: Icon(
+                    sportIcon(s),
+                    size: 18,
+                    color: on.contains(s)
+                        ? StageColors.goldInk
+                        : StageColors.textMuted,
+                  ),
+                  label: Text(s.label),
+                  selected: on.contains(s),
+                  showCheckmark: false,
+                  onSelected: (v) => toggle(s, v),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ---- Apple Health (iPhone only) ----
 
 class _HealthSection extends ConsumerWidget {
@@ -437,9 +515,9 @@ class _HealthSection extends ConsumerWidget {
         children: [
           _Switch(
             value: s.healthImport,
-            title: 'Import runs from Apple Health',
+            title: 'Import workouts from Apple Health',
             subtitle: s.healthImport
-                ? 'The Import runs button is in Backstage.'
+                ? 'The Import workouts button is in Backstage.'
                 : 'Off. Backstage won’t offer the import.',
             onChanged: (v) =>
                 settings.update((s) => s.copyWith(healthImport: v)),
@@ -448,8 +526,9 @@ class _HealthSection extends ConsumerWidget {
             value: s.healthSave,
             title: 'Save Shows to Apple Health',
             subtitle: s.healthSave
-                ? 'New Shows go to Health as runs, with the route when you '
-                      'went Live. Runs that came from Health aren’t saved twice.'
+                ? 'New Shows go to Health as workouts, with the route when '
+                      'you went Live. Workouts that came from Health aren’t '
+                      'saved twice.'
                 : 'Off. Shows stay in Setlist Tracker only.',
             onChanged: (v) => settings.update((s) => s.copyWith(healthSave: v)),
           ),

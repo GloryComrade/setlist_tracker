@@ -9,13 +9,15 @@ import '../../data/settings/app_settings.dart';
 import '../../logic/health_import.dart';
 import '../../logic/show_math.dart';
 import '../../logic/spoken.dart';
+import '../../logic/sport_format.dart';
+import '../../models/sport.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/stage_widgets.dart';
 
 const _settingsPath =
     'Settings > Health > Data Access & Devices > Setlist Tracker';
 
-/// Backstage card that brings runs in from Apple Health. Only on iPhone: on
+/// Backstage card that brings workouts (any Genre) in from Apple Health. Only on iPhone: on
 /// web (and anywhere Health doesn't exist) it renders nothing.
 class AppleHealthCard extends ConsumerStatefulWidget {
   const AppleHealthCard({super.key});
@@ -41,7 +43,7 @@ class _AppleHealthCardState extends ConsumerState<AppleHealthCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Bring in runs from your Apple Watch or iPhone as Shows.',
+              'Bring in workouts from your Apple Watch or iPhone as Shows.',
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
@@ -58,7 +60,7 @@ class _AppleHealthCardState extends ConsumerState<AppleHealthCard> {
                       ),
                     )
                   : const Icon(Icons.favorite_border),
-              label: Text(_busy ? 'Checking Apple Health…' : 'Import runs'),
+              label: Text(_busy ? 'Checking Apple Health…' : 'Import workouts'),
             ),
           ],
         ),
@@ -162,12 +164,12 @@ class _HealthImportSheetState extends ConsumerState<HealthImportSheet> {
                     icon: Icons.favorite_border,
                     title: 'Nothing new',
                     message: widget.lastImport == null
-                        ? 'No runs in Apple Health from the last '
+                        ? 'No workouts in Apple Health from the last '
                               '$healthFirstImportDays days.'
-                        : 'No new runs in Apple Health since '
+                        : 'No new workouts in Apple Health since '
                               '${DateFormat('MMM d').format(widget.lastImport!)}.',
                     hint:
-                        'Missing a run? Check that Workouts is on in '
+                        'Missing a workout? Check that Workouts is on in '
                         '$_settingsPath.',
                   )
                 : _list(context, runs),
@@ -179,7 +181,7 @@ class _HealthImportSheetState extends ConsumerState<HealthImportSheet> {
 
   Widget _list(BuildContext context, List<HealthRun> runs) {
     final n = _picked.length;
-    final count = '${runs.length} ${runs.length == 1 ? 'run' : 'runs'}';
+    final count = '${runs.length} ${runs.length == 1 ? 'workout' : 'workouts'}';
     final since = widget.lastImport == null
         ? 'from the last $healthFirstImportDays days'
         : 'since ${DateFormat('MMM d').format(widget.lastImport!)}';
@@ -227,7 +229,7 @@ class _HealthImportSheetState extends ConsumerState<HealthImportSheet> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: StageButton(
             label: n == 0
-                ? 'Pick a run to add'
+                ? 'Pick a workout to add'
                 : 'Add $n ${n == 1 ? 'Show' : 'Shows'}',
             icon: Icons.add,
             onPressed: n == 0 || _saving ? null : () => _add(runs),
@@ -244,12 +246,29 @@ class _HealthImportSheetState extends ConsumerState<HealthImportSheet> {
     final now = DateTime.now();
     var added = 0;
     try {
+      final genres = <Sport>{};
       for (final r in runs) {
         if (!_picked.contains(r.uuid)) continue;
         await repo.save(showFromHealthRun(r, now: now));
+        genres.add(r.sport);
         added++;
       }
       await saveLastHealthImport(db, now);
+      // A Genre that came in from Health joins Your Genres.
+      final settings = ref.read(appSettingsProvider);
+      if (!genres.every(settings.genres.contains)) {
+        final all = {...settings.genres, ...genres};
+        await ref
+            .read(appSettingsProvider.notifier)
+            .update(
+              (s) => s.copyWith(
+                genres: [
+                  for (final g in Sport.values)
+                    if (all.contains(g)) g,
+                ],
+              ),
+            );
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -268,6 +287,14 @@ class _HealthImportSheetState extends ConsumerState<HealthImportSheet> {
   }
 }
 
+/// "Ride", or Health's own name for an Other ("Elliptical").
+String _healthLabel(HealthRun run) {
+  final n = run.sportName?.trim();
+  return run.sport == Sport.other && n != null && n.isNotEmpty
+      ? n
+      : run.sport.label;
+}
+
 class _RunRow extends StatelessWidget {
   const _RunRow({
     required this.run,
@@ -283,10 +310,29 @@ class _RunRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final venue = venueForHealthRun(run);
+    final isRun = run.sport == Sport.run;
     final when = [
+      // Other Genres say what they are: "Ride · 7:00 AM · Apple Watch".
+      if (!isRun) _healthLabel(run),
       DateFormat('h:mm a').format(run.start),
       ?run.sourceName,
     ].join(' · ');
+    final distance = isRun
+        ? formatMiles(run.distanceMiles)
+        : sportDistanceText(run.sport, run.distanceMiles);
+    final spokenDistance = isRun
+        ? spokenMiles(run.distanceMiles)
+        : spokenSportDistance(run.sport, run.distanceMiles);
+    final pace = isRun
+        ? formatPace(
+            paceSecondsPerMileFor(run.distanceMiles, run.durationSeconds),
+          )
+        : sportPaceText(run.sport, run.distanceMiles, run.durationSeconds);
+    final spokenPaceText = isRun
+        ? spokenPace(
+            paceSecondsPerMileFor(run.distanceMiles, run.durationSeconds),
+          )
+        : spokenSportPace(run.sport, run.distanceMiles, run.durationSeconds);
     return MergeSemantics(
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -322,33 +368,27 @@ class _RunRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [
-                          Text(
-                            formatMiles(run.distanceMiles),
-                            semanticsLabel: spokenMiles(run.distanceMiles),
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontFeatures: StageFonts.tabular,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            formatPace(
-                              paceSecondsPerMileFor(
-                                run.distanceMiles,
-                                run.durationSeconds,
+                          if (distance != null) ...[
+                            Text(
+                              distance,
+                              semanticsLabel: spokenDistance,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontFeatures: StageFonts.tabular,
                               ),
                             ),
-                            semanticsLabel: spokenPace(
-                              paceSecondsPerMileFor(
-                                run.distanceMiles,
-                                run.durationSeconds,
+                            const SizedBox(width: 12),
+                          ],
+                          if (pace != null) ...[
+                            Text(
+                              pace,
+                              semanticsLabel: spokenPaceText,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                color: StageColors.amber,
+                                fontFeatures: StageFonts.tabular,
                               ),
                             ),
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: StageColors.amber,
-                              fontFeatures: StageFonts.tabular,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
+                            const SizedBox(width: 12),
+                          ],
                           Text(
                             formatDuration(run.durationSeconds),
                             semanticsLabel: spokenDuration(run.durationSeconds),

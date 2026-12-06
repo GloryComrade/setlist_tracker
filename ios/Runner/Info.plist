@@ -81,11 +81,11 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Setlist Tracker reads your running workouts and their routes, so you can add them to your Setlist as Shows, and your heart rate during a Show, which stays on this iPhone.</string>
+	<string>Setlist Tracker reads your workouts and their routes, so you can add them to your Setlist as Shows, and your heart rate during a Show, which stays on this iPhone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Setlist Tracker lets you pick a photo for your Crew profile picture. Only the photo you pick is used.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Setlist Tracker saves the Shows you book to Apple Health as running workouts, with the route when you recorded it with Go Live. Turn it off in Settings.</string>
+	<string>Setlist Tracker saves the Shows you book to Apple Health as workouts, with the route when you recorded it with Go Live. Turn it off in Settings.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Setlist Tracker uses your location while you're On Stage (Go Live) to record the route, distance and pace of your run, including with the screen locked. It's never used at any other time.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
