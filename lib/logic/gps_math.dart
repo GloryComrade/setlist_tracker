@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import '../models/gps_track.dart';
 import '../models/json_utils.dart';
+import '../models/sport.dart';
 
 const metersPerMile = 1609.344;
 const feetPerMeter = 3.28084;
@@ -150,15 +151,20 @@ class LiveRecording {
     this.elevationBaseM,
     List<double>? splitMovingSeconds,
     this.endedAt,
+    this.sport = Sport.run,
   }) : resumes = resumes ?? [startedAt],
        pauses = pauses ?? [],
        points = points ?? [],
        splitMovingSeconds = splitMovingSeconds ?? [];
 
-  factory LiveRecording.start(DateTime now) =>
-      LiveRecording(startedAt: now.toUtc());
+  factory LiveRecording.start(DateTime now, {Sport sport = Sport.run}) =>
+      LiveRecording(startedAt: now.toUtc(), sport: sport);
 
   final DateTime startedAt;
+
+  /// The Genre picked before going Live. Recordings saved before Genres are
+  /// Runs. The recording itself works the same for every Genre.
+  final Sport sport;
 
   /// When each moving stretch began; the first is [startedAt].
   final List<DateTime> resumes;
@@ -349,6 +355,7 @@ class LiveRecording {
     'elevationBaseM': elevationBaseM,
     'splits': splitMovingSeconds,
     'endedAt': endedAt == null ? null : utcString(endedAt!),
+    'sport': sport.name,
   };
 
   factory LiveRecording.fromJson(Map<String, Object?> json) {
@@ -368,6 +375,7 @@ class LiveRecording {
           ? [for (final e in json['splits'] as List) asDouble(e)]
           : [],
       endedAt: parseDate(json['endedAt'])?.toUtc(),
+      sport: Sport.fromName(asStringOrNull(json['sport'])),
     );
   }
 }
