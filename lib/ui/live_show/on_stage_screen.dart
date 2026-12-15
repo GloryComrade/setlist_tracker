@@ -175,8 +175,6 @@ class OnStageScreen extends ConsumerWidget {
               onEndNow: () => _end(context, ref, ask: false),
               onBook: () => context.pushReplacement('/show/new?live=1'),
               onThrowAway: () => _throwAway(context, ref),
-              onSettings: () => ref.read(locationSourceProvider).openSettings(),
-              onRetry: () => ref.read(liveRecorderProvider.notifier).reset(),
             ),
     );
   }
@@ -354,14 +352,14 @@ class _Signal extends StatelessWidget {
       ),
       RecorderPhase.denied => (
         Icons.location_disabled,
-        'Location is off for Setlist Tracker. Turn it on in Settings to go '
-            'Live.',
+        'Go Live tracks your route with GPS, so it needs your location. '
+            'You can still book this Show by hand.',
         StageColors.amber,
       ),
       RecorderPhase.servicesOff => (
         Icons.location_disabled,
-        'Location Services are off on this iPhone. Turn them on in '
-            'Settings, Privacy & Security.',
+        'Location Services are off on this iPhone, so Go Live can\'t '
+            'track your route. You can still book this Show by hand.',
         StageColors.amber,
       ),
       RecorderPhase.paused => (
@@ -421,8 +419,6 @@ class _Controls extends StatelessWidget {
     required this.onEndNow,
     required this.onBook,
     required this.onThrowAway,
-    required this.onSettings,
-    required this.onRetry,
   });
 
   final RecorderPhase phase;
@@ -433,8 +429,6 @@ class _Controls extends StatelessWidget {
   final VoidCallback onEndNow;
   final VoidCallback onBook;
   final VoidCallback onThrowAway;
-  final VoidCallback onSettings;
-  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -459,24 +453,15 @@ class _Controls extends StatelessWidget {
           onPressed: onStart,
         ),
       ),
-      RecorderPhase.denied || RecorderPhase.servicesOff => Row(
-        children: [
-          Expanded(
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(minimumSize: tall),
-              onPressed: onRetry,
-              child: const Text('Try again'),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: FilledButton(
-              style: FilledButton.styleFrom(minimumSize: tall),
-              onPressed: onSettings,
-              child: const Text('Open Settings'),
-            ),
-          ),
-        ],
+      // No Settings link and no second ask after Don't Allow (App Review
+      // 5.1.1(iv)): just a way to log the Show without GPS.
+      RecorderPhase.denied || RecorderPhase.servicesOff => SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          style: FilledButton.styleFrom(minimumSize: tall),
+          onPressed: onBook,
+          child: const Text('Book it by hand'),
+        ),
       ),
       RecorderPhase.recording => Row(
         children: [

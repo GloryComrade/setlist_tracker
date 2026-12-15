@@ -238,7 +238,7 @@ class MemoryCrewService implements CrewService {
     ownerId: p.owner,
     stageName: profiles[p.owner]?.stageName ?? 'Runner',
     color: profiles[p.owner]?.color ?? 0,
-    show: p.show,
+    show: p.owner == me ? p.show : crewView(p.show),
     gearName: p.gearName,
     sharedAt: p.at,
     encores: encores[id]?.length ?? 0,

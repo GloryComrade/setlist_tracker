@@ -1,5 +1,6 @@
 import '../logic/show_math.dart';
 import 'entity.dart';
+import 'gps_track.dart';
 import 'enums.dart';
 import 'json_utils.dart';
 import 'song.dart';
@@ -27,6 +28,7 @@ class Show implements Entity {
     this.plannedShowId,
     this.healthWorkoutId,
     this.crewPrivate = false,
+    this.shareRoute = false,
   });
 
   @override
@@ -65,6 +67,11 @@ class Show implements Entity {
   /// else on the Setlist is visible to the Crew.
   final bool crewPrivate;
 
+  /// "Share route map with the Crew": off unless the runner turns it on for
+  /// this Show. With it off the Crew sees distance and pace but never the GPS
+  /// route (App Review 5.1.2: showing where someone ran is opt-in, each time).
+  final bool shareRoute;
+
   @override
   final DateTime createdAt;
   @override
@@ -83,6 +90,7 @@ class Show implements Entity {
     DateTime? updatedAt,
     DateTime? deletedAt,
     bool? crewPrivate,
+    bool? shareRoute,
     String? healthWorkoutId,
     LiveDetails? live,
   }) => Show(
@@ -102,6 +110,7 @@ class Show implements Entity {
     plannedShowId: plannedShowId,
     healthWorkoutId: healthWorkoutId ?? this.healthWorkoutId,
     crewPrivate: crewPrivate ?? this.crewPrivate,
+    shareRoute: shareRoute ?? this.shareRoute,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt ?? this.deletedAt,
@@ -134,6 +143,8 @@ class Show implements Entity {
     'healthWorkoutId': healthWorkoutId,
     // Absent means false, so Shows saved before the Crew read the same.
     if (crewPrivate) 'crewPrivate': true,
+    // Absent means false: the server keeps the route off the Crew.
+    if (shareRoute) 'shareRoute': true,
     'createdAt': utcString(createdAt),
     'updatedAt': utcString(updatedAt),
     'deletedAt': deletedAt == null ? null : utcString(deletedAt!),
@@ -171,9 +182,35 @@ class Show implements Entity {
       plannedShowId: asStringOrNull(json['plannedShowId']),
       healthWorkoutId: asStringOrNull(json['healthWorkoutId']),
       crewPrivate: json['crewPrivate'] == true,
+      shareRoute: json['shareRoute'] == true,
       createdAt: created,
       updatedAt: parseDate(json['updatedAt']) ?? created,
       deletedAt: parseDate(json['deletedAt']),
     );
   }
+}
+
+/// [show] as a Crew mate may see it: without the GPS route unless the runner
+/// turned on "Share route map with the Crew" for it. Matches the server's
+/// `crewView` (backend/src/crew.ts).
+Show crewView(Show show) {
+  final live = show.live;
+  final gps = live?.gps;
+  if (show.shareRoute || live == null || gps == null) return show;
+  // Keep the mile splits and timings; drop every coordinate.
+  return show.copyWith(
+    live: LiveDetails(
+      routeName: live.routeName,
+      surface: live.surface,
+      elevationGainFt: live.elevationGainFt,
+      weather: live.weather,
+      gpxFileId: live.gpxFileId,
+      gps: GpsTrack(
+        polyline: '',
+        seconds: gps.seconds,
+        altitudeFt: gps.altitudeFt,
+        splits: gps.splits,
+      ),
+    ),
+  );
 }

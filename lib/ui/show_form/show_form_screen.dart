@@ -101,6 +101,9 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
   /// "Keep off the Crew".
   bool _crewPrivate = false;
 
+  /// Off for every new Show: the runner turns the route map on each time.
+  bool _shareRoute = false;
+
   // Song of the Show
   /// Picked from the song search (or typed in). The note is separate.
   SongOfTheShow? _pickedSong;
@@ -148,6 +151,7 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
     _notes.text = s.notes ?? '';
     _gearId = s.gearId;
     _crewPrivate = s.crewPrivate;
+    _shareRoute = s.shareRoute;
     _pickedSong = s.song;
     _songNote.text = s.song?.note ?? '';
     final st = s.studio;
@@ -413,6 +417,8 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
       plannedShowId: _plannedShowId ?? _existing?.plannedShowId,
       healthWorkoutId: _existing?.healthWorkoutId,
       crewPrivate: _crewPrivate,
+      shareRoute:
+          venue == Venue.live && _gps != null && !_gps!.isEmpty && _shareRoute,
       createdAt: _existing?.createdAt ?? now,
       updatedAt: now,
     );
@@ -961,43 +967,73 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
       padding: const EdgeInsets.only(top: 12),
       child: SectionCard(
         title: 'The Crew',
-        child: SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _crewPrivate,
-          onChanged: (v) => setState(() => _crewPrivate = v),
-          // The off state must read on the card (3:1): a grey outline and
-          // thumb. The on state keeps the theme's Magenta Deep.
-          trackOutlineColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? null
-                : StageColors.textMuted,
-          ),
-          thumbColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? null
-                : StageColors.textMuted,
-          ),
-          secondary: Icon(
-            _crewPrivate
-                ? Icons.visibility_off_outlined
-                : Icons.visibility_outlined,
-            color: StageColors.textMuted,
-          ),
-          title: const Text(
-            'Keep off the Crew',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-          subtitle: Text(
-            crew.allActivityPending
-                ? 'Your Crew sees only the Shows you shared. Turn this on to '
-                      'keep this one to yourself either way.'
-                : 'Your Crew sees every Show you log. Turn this on to keep '
-                      'this one to yourself.',
-          ),
+        child: Column(
+          children: [
+            _keepOffSwitch(crew),
+            if (!_crewPrivate &&
+                _venue == Venue.live &&
+                _gps != null &&
+                !_gps!.isEmpty)
+              _shareRouteSwitch(),
+          ],
         ),
       ),
     );
   }
+
+  /// Grey outline and thumb when off, so the off state reads on the card
+  /// (3:1). The on state keeps the theme's Magenta Deep.
+  static final _offGrey = WidgetStateProperty.resolveWith<Color?>(
+    (states) =>
+        states.contains(WidgetState.selected) ? null : StageColors.textMuted,
+  );
+
+  Widget _keepOffSwitch(CrewState crew) => SwitchListTile(
+    contentPadding: EdgeInsets.zero,
+    value: _crewPrivate,
+    onChanged: (v) => setState(() => _crewPrivate = v),
+    trackOutlineColor: _offGrey,
+    thumbColor: _offGrey,
+    secondary: Icon(
+      _crewPrivate ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+      color: StageColors.textMuted,
+    ),
+    title: const Text(
+      'Keep off the Crew',
+      style: TextStyle(fontWeight: FontWeight.w700),
+    ),
+    subtitle: Text(
+      crew.allActivityPending
+          ? 'Your Crew sees only the Shows you shared. Turn this on to '
+                'keep this one to yourself either way.'
+          : 'Your Crew sees every Show you log. Turn this on to keep '
+                'this one to yourself.',
+    ),
+  );
+
+  /// "Share route map with the Crew": off on every new Show, so the runner
+  /// chooses each time whether the Crew sees where they ran.
+  Widget _shareRouteSwitch() => SwitchListTile(
+    contentPadding: EdgeInsets.zero,
+    value: _shareRoute,
+    onChanged: (v) => setState(() => _shareRoute = v),
+    trackOutlineColor: _offGrey,
+    thumbColor: _offGrey,
+    secondary: Icon(
+      _shareRoute ? Icons.map_outlined : Icons.location_off_outlined,
+      color: StageColors.textMuted,
+    ),
+    title: const Text(
+      'Share route map with the Crew',
+      style: TextStyle(fontWeight: FontWeight.w700),
+    ),
+    subtitle: Text(
+      _shareRoute
+          ? 'Your Crew sees the map of where you ran on this Show.'
+          : 'Your Crew sees the miles and pace, not where you ran. Turn '
+                'this on to show them the map for this Show only.',
+    ),
+  );
 
   Future<void> _pickSong() async {
     final picked = await showSongPicker(context);
