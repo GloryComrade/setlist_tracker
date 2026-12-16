@@ -177,35 +177,40 @@ void main() {
     await location.controller.close();
   });
 
-  testWidgets('a refused location prompt explains the fix', (tester) async {
-    final db = await tester.runAsync(
-      () => newDatabaseFactoryMemory().openDatabase('denied.db'),
-    );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(db!),
-          locationSourceProvider.overrideWithValue(
-            FakeLocation(access: LocationAccess.denied),
+  testWidgets(
+    'a refused location prompt offers booking by hand, not Settings',
+    (tester) async {
+      final db = await tester.runAsync(
+        () => newDatabaseFactoryMemory().openDatabase('denied.db'),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db!),
+            locationSourceProvider.overrideWithValue(
+              FakeLocation(access: LocationAccess.denied),
+            ),
+            recordingStoreProvider.overrideWithValue(MemoryRecordingStore()),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.dark(),
+            routerConfig: appRouter,
           ),
-          recordingStoreProvider.overrideWithValue(MemoryRecordingStore()),
-        ],
-        child: MaterialApp.router(
-          theme: AppTheme.dark(),
-          routerConfig: appRouter,
         ),
-      ),
-    );
-    appRouter.go('/live');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('GO LIVE'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Location is off'), findsOneWidget);
-    expect(find.text('Open Settings'), findsOneWidget);
-    await tester.tap(find.text('Try again'));
-    await tester.pumpAndSettle();
-    expect(find.text('GO LIVE'), findsOneWidget);
-    appRouter.go('/setlist');
-    await tester.pumpAndSettle();
-  });
+      );
+      appRouter.go('/live');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GO LIVE'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('it needs your location'), findsOneWidget);
+      // No nudge back to Settings after Don't Allow (App Review 5.1.1(iv)).
+      expect(find.text('Open Settings'), findsNothing);
+      expect(find.text('Try again'), findsNothing);
+      await tester.tap(find.text('Book it by hand'));
+      await tester.pumpAndSettle();
+      expect(find.text('GO LIVE'), findsNothing);
+      appRouter.go('/setlist');
+      await tester.pumpAndSettle();
+    },
+  );
 }

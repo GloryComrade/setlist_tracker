@@ -430,6 +430,30 @@ describe("the feed", () => {
     expect((await feed(stranger)).map((p) => p.showId)).toEqual([strangerShow]);
   });
 
+  it("keeps the GPS route off the Crew unless that Show shares it", async () => {
+    const { maya, ryan } = await crewPair();
+    const gps = { polyline: "_p~iF~ps|U_ulLnnqC", seconds: [0, 600], altitudeFt: [], splits: [540], segmentStarts: [1] };
+    const live = (extra: Record<string, unknown> = {}) => ({
+      venue: "live",
+      live: { routeName: "Loop", surface: "road", gps },
+      ...extra,
+    });
+    const hidden = await logShow(ryan, "hidden", live());
+    const shared = await logShow(ryan, "shared", live({ shareRoute: true }));
+
+    const byId = new Map((await feed(maya)).map((p) => [p.showId, p.show]));
+    expect(byId.get(hidden).live).toEqual({
+      routeName: "Loop",
+      surface: "road",
+      gps: { polyline: "", seconds: [0, 600], altitudeFt: [], splits: [540] },
+    });
+    expect(byId.get(shared).live.gps).toEqual(gps);
+
+    // The runner still sees their own route.
+    const mine = new Map((await feed(ryan)).map((p) => [p.showId, p.show]));
+    expect(mine.get(hidden).live.gps).toEqual(gps);
+  });
+
   it("leaves out deleted Shows and Shows kept off the Crew, yours too", async () => {
     const { maya, ryan } = await crewPair();
     await logShow(ryan, "kept", { crewPrivate: true });

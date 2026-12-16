@@ -611,6 +611,23 @@ const ME_AND_CREW = `(
   SELECT CASE WHEN l.user_a = ?1 THEN l.user_b ELSE l.user_a END
   FROM crew_links l WHERE ?1 IN (l.user_a, l.user_b))`;
 
+/**
+ * A Crew mate's Show as the Crew may see it: the GPS route only when the
+ * runner turned on "Share route map with the Crew" for that Show
+ * (`shareRoute: true`). Shows saved by older app builds never have it, so
+ * their routes stay off the Crew (App Review 5.1.2).
+ */
+export function crewView(show: Record<string, unknown>): Record<string, unknown> {
+  const live = show.live as Record<string, unknown> | null | undefined;
+  if (show.shareRoute === true || !live || typeof live !== "object") return show;
+  const gps = live.gps as Record<string, unknown> | null | undefined;
+  if (!gps || typeof gps !== "object") return show;
+  // Keep the mile splits and timings; drop every coordinate. An empty
+  // polyline reads as "no route" in every app build, so no map is drawn.
+  const { segmentStarts: _s, ...rest } = gps;
+  return { ...show, live: { ...live, gps: { ...rest, polyline: "" } } };
+}
+
 /** "<ownerId>:<showId>" -> its parts, or null. */
 export function parsePostId(postId: string): { owner: string; showId: string } | null {
   const i = postId.indexOf(":");
@@ -687,7 +704,7 @@ async function crewShows(
     color: r.color,
     ...avatarFields(r.owner, r.avatar_badge, r.avatar_at),
     showId: r.id,
-    show: JSON.parse(r.data),
+    show: r.owner === me ? JSON.parse(r.data) : crewView(JSON.parse(r.data)),
     gearName: typeof r.gear_name === "string" ? r.gear_name : null,
     sharedAt: r.updated_at,
     encores: r.encores,
