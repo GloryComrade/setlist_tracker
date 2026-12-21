@@ -15,6 +15,7 @@
 //   post_id 'avatar').
 
 import { getProfile, isCrew } from "./crew";
+import { checkReports } from "./reports";
 import { ApiError, json, noContent, readJson } from "./http";
 import { iso } from "./util";
 
@@ -212,6 +213,7 @@ export async function reportAvatar(
   if (!(await isCrew(db, me, userId))) throw noPhoto();
   const photo = await photoOf(db, userId);
   if (!photo) throw noPhoto();
+  await checkReports(db, me, now);
   await db
     .prepare(
       `INSERT INTO crew_reports

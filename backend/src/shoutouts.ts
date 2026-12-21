@@ -19,6 +19,7 @@ import { avatarFields } from "./avatars";
 import { hasBlockedWords } from "./filter";
 import { IS_CREW, visibleShow } from "./crew";
 import { ApiError, json, noContent, readJson } from "./http";
+import { checkReports } from "./reports";
 import { addMs, HOUR, iso } from "./util";
 
 export const MAX_SHOUTOUT_CHARS = 280;
@@ -199,6 +200,7 @@ export async function reportShoutout(
   // It must be on a Show you can still see.
   if (!(await visibleShow(db, me, `${row.owner}:${row.show_id}`))) throw notFound();
   if (row.user_id === me) throw bad("You can't report your own Shout-out.");
+  await checkReports(db, me, now);
   await db
     .prepare(
       `INSERT INTO crew_reports

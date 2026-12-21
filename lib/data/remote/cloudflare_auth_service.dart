@@ -31,17 +31,29 @@ class CloudflareAuthService implements AuthService {
     bool? onIPhone,
     OpenSignInSheet? openSheet,
     Uri Function()? currentPage,
+    void Function(String url)? leaveFor,
+    void Function(String ticket)? saveTicket,
+    String? Function()? takeTicket,
   }) : _isWeb = isWeb ?? kIsWeb,
        _onIPhone =
            onIPhone ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS),
        _openSheet = openSheet ?? _flutterWebAuth,
-       _page = currentPage ?? (() => Uri.base);
+       _page = currentPage ?? (() => Uri.base),
+       _leaveFor = leaveFor ?? openInThisTab,
+       _saveTicket = saveTicket ?? saveSignInTicket,
+       _takeTicket = takeTicket ?? takeSignInTicket;
 
   final ApiClient _api;
   final bool _isWeb;
   final bool _onIPhone;
   final OpenSignInSheet _openSheet;
   final Uri Function() _page;
+  final void Function(String url) _leaveFor;
+  final void Function(String ticket) _saveTicket;
+  final String? Function() _takeTicket;
+
+  /// The query parameter that carries the sign-in ticket out and back.
+  static const _ticketParam = 'signin';
 
   static Future<String> _flutterWebAuth(String url, String scheme) =>
       FlutterWebAuth2.authenticate(url: url, callbackUrlScheme: scheme);
@@ -66,13 +78,16 @@ class CloudflareAuthService implements AuthService {
 
   /// The web app comes back to the page it was opened from, minus any
   /// query or in-app route, so it works on localhost and the Worker alike.
-  String get _webReturn {
+  /// [ticket] goes along and comes back with the login code, which proves
+  /// this browser started the sign-in.
+  String _webReturn(String ticket) {
     final here = _page();
     return Uri(
       scheme: here.scheme,
       host: here.host,
       port: here.hasPort ? here.port : null,
       path: here.path,
+      queryParameters: {_ticketParam: ticket},
     ).toString();
   }
 
@@ -91,7 +106,9 @@ class CloudflareAuthService implements AuthService {
   Future<void> _browserSignIn(String provider) async {
     if (_isWeb) {
       // Leaves the app; completeWebSignIn finishes when the page comes back.
-      openInThisTab(_startUrl(provider, _webReturn));
+      final ticket = _rawNonce();
+      _saveTicket(ticket);
+      _leaveFor(_startUrl(provider, _webReturn(ticket)));
       return;
     }
     final String result;
@@ -136,12 +153,20 @@ class CloudflareAuthService implements AuthService {
   /// Returns [page] without the sign-in parameters, or null when it had
   /// none. A failed exchange is logged, not thrown: the runner lands signed
   /// out and can try again.
+  ///
+  /// The code is only used when the page also brings back the ticket this
+  /// browser saved on the way out. Without that check, a link with somebody
+  /// else's code would sign the runner into that account and upload their
+  /// Shows to it.
   Future<Uri?> completeSignInFrom(Uri page) async {
     final query = page.queryParameters;
     final code = query['login_code'];
     final error = query['login_error'];
     if (code == null && error == null) return null;
-    if (code != null) {
+    final ticket = _takeTicket();
+    if (code != null && (ticket == null || query[_ticketParam] != ticket)) {
+      debugPrint('Sign-in ignored: this browser did not start it');
+    } else if (code != null) {
       try {
         await exchange(code);
       } catch (e) {
@@ -152,7 +177,8 @@ class CloudflareAuthService implements AuthService {
     }
     final rest = {...query}
       ..remove('login_code')
-      ..remove('login_error');
+      ..remove('login_error')
+      ..remove(_ticketParam);
     return Uri(
       scheme: page.scheme,
       host: page.host,

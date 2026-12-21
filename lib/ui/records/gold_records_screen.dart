@@ -137,7 +137,7 @@ class _FoilHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                WholeWordsText(
                   'GOLD RECORDS',
                   style: theme.textTheme.displayMedium?.copyWith(
                     color: GoldColors.ink,

@@ -185,4 +185,31 @@ describe("sync", () => {
     const pulled = (await pull(r.token, "shows")).body.rows;
     expect(pulled).toHaveLength(500);
   });
+
+  it("a clock that runs ahead can't lock a record", async () => {
+    const r = await newRunner();
+    const id = crypto.randomUUID();
+    await push(r.token, "shows", [row(id, "2099-01-01T00:00:00.000Z", { v: 1 })]);
+    let [stored] = (await pull(r.token, "shows")).body.rows;
+    expect(stored.updatedAt <= new Date().toISOString()).toBe(true);
+    // One stored before the server checked: a normal edit still wins.
+    await env.DB.prepare("UPDATE records SET updated_at = ? WHERE id = ?")
+      .bind("2099-01-01T00:00:00.000Z", id)
+      .run();
+    await push(r.token, "shows", [row(id, new Date().toISOString(), { v: 2 })]);
+    [stored] = (await pull(r.token, "shows")).body.rows;
+    expect(stored.data.v).toBe(2);
+  });
+
+  it("takes a long run's route but refuses a giant record", async () => {
+    const r = await newRunner();
+    const run = await push(r.token, "shows", [
+      row(crypto.randomUUID(), T1, { gps: "x".repeat(200_000) }),
+    ]);
+    expect(run.status).toBe(200);
+    const giant = await push(r.token, "shows", [
+      row(crypto.randomUUID(), T1, { notes: "x".repeat(1024 * 1024 + 1) }),
+    ]);
+    expect(giant.status).toBe(400);
+  });
 });

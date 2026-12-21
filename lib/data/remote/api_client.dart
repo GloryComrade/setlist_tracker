@@ -348,15 +348,43 @@ class ApiClient {
     _refreshing = null;
   });
 
+  /// Takes over the saved session when it is a newer one than [mine] for the
+  /// same runner. True when that gave a token with time left.
+  Future<bool> _adoptStored(ApiSession mine, int generation) async {
+    ApiSession stored;
+    try {
+      stored = ApiSession.fromJson(
+        await sessionStore.record(_sessionKey).get(_db),
+      );
+    } on FormatException {
+      return false;
+    }
+    if (generation != _generation ||
+        stored.refreshToken == mine.refreshToken ||
+        stored.user.id != mine.user.id ||
+        stored.expiresAt.difference(_clock().toUtc()) <= refreshMargin) {
+      return false;
+    }
+    _session = stored;
+    _changes.add(stored);
+    return true;
+  }
+
   Future<bool> _doRefresh() async {
     final s = _session;
     if (s == null) return false;
     final generation = _generation;
+    // On the web another tab shares this session and may have renewed it.
+    if (await _adoptStored(s, generation)) return true;
     final res = await _request('POST', Uri.parse('$baseUrl/api/auth/refresh'), {
       'refreshToken': s.refreshToken,
     }, null);
     if (generation != _generation) return _session != null;
-    if (res.statusCode >= 400 && res.statusCode < 500) {
+    // Only these say the token is no good. Anything else (too many requests,
+    // a blocked network) is thrown below and keeps the runner signed in.
+    if (res.statusCode == 400 || res.statusCode == 401) {
+      if (await _adoptStored(s, generation)) return true;
+      if (generation != _generation) return _session != null;
       await clearSession();
       return false;
     }

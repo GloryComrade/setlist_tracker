@@ -27,9 +27,6 @@ class FakeLocation implements LocationSource {
 
   @override
   Stream<GpsPoint> fixes() => controller.stream;
-
-  @override
-  Future<void> openSettings() async {}
 }
 
 class FakeHealth implements HealthSource {

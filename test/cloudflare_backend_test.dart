@@ -239,6 +239,17 @@ void main() {
       expect(h.sent.where((s) => s.path == '/api/auth/refresh'), hasLength(1));
     });
 
+    test('a refused refresh signs out, a busy server does not', () async {
+      var status = 429;
+      final h = await _harness((_) async => _error(status, 'x'));
+      await h.signIn(expiresAt: _now);
+      await expectLater(h.api.get('/api/me'), throwsA(anything));
+      expect(h.api.session?.refreshToken, 'r1');
+      status = 401;
+      await expectLater(h.api.get('/api/me'), throwsA(anything));
+      expect(h.api.session, isNull);
+    });
+
     test('concurrent calls share one in-flight refresh', () async {
       final gate = Completer<void>();
       var refreshes = 0;
@@ -399,14 +410,74 @@ void main() {
 
     test('web startup exchanges login_code and cleans the address', () async {
       final h = await _harness((_) async => _json(_sessionJson('a1')));
-      final auth = CloudflareAuthService(h.api, isWeb: true);
+      final auth = CloudflareAuthService(
+        h.api,
+        isWeb: true,
+        takeTicket: () => 't1',
+      );
       final cleaned = await auth.completeSignInFrom(
-        Uri.parse('https://setlist.example.com/app/?login_code=xyz&keep=1'),
+        Uri.parse(
+          'https://setlist.example.com/app/?signin=t1&login_code=xyz&keep=1',
+        ),
       );
       expect(h.sent.single.path, '/api/auth/exchange');
       expect(h.sent.single.body, {'code': 'xyz'});
       expect(cleaned.toString(), 'https://setlist.example.com/app/?keep=1');
       expect(auth.current?.id, 'u1');
+    });
+
+    test('the web sign-in goes out and comes back with one ticket', () async {
+      final h = await _harness((_) async => _json(_sessionJson('a1')));
+      String? saved;
+      String? opened;
+      final auth = CloudflareAuthService(
+        h.api,
+        isWeb: true,
+        currentPage: () => Uri.parse('https://x.test/?old=1#/crew'),
+        leaveFor: (url) => opened = url,
+        saveTicket: (t) => saved = t,
+        takeTicket: () {
+          final t = saved;
+          saved = null;
+          return t;
+        },
+      );
+      await auth.signInWithGoogle();
+      expect(saved, hasLength(greaterThan(30)));
+      final back = Uri.parse(Uri.parse(opened!).queryParameters['return']!);
+      expect(back.toString(), 'https://x.test/?signin=$saved');
+
+      final landed = back.replace(
+        queryParameters: {...back.queryParameters, 'login_code': 'c1'},
+      );
+      expect(
+        (await auth.completeSignInFrom(landed)).toString(),
+        'https://x.test/',
+      );
+      expect(auth.current?.id, 'u1');
+      // The same address a second time is spent.
+      await auth.completeSignInFrom(landed);
+      expect(h.sent, hasLength(1));
+    });
+
+    test('a login_code this browser did not ask for is ignored', () async {
+      for (final (ticket, page) in [
+        (null, 'https://x.test/?login_code=theirs'),
+        (null, 'https://x.test/?signin=theirs&login_code=theirs'),
+        ('mine', 'https://x.test/?login_code=theirs'),
+        ('mine', 'https://x.test/?signin=theirs&login_code=theirs'),
+      ]) {
+        final h = await _harness((_) async => _json(_sessionJson('a1')));
+        final auth = CloudflareAuthService(
+          h.api,
+          isWeb: true,
+          takeTicket: () => ticket,
+        );
+        final cleaned = await auth.completeSignInFrom(Uri.parse(page));
+        expect(cleaned.toString(), 'https://x.test/');
+        expect(h.sent, isEmpty);
+        expect(auth.current, isNull);
+      }
     });
 
     test('web startup without a code does nothing', () async {
@@ -432,10 +503,15 @@ void main() {
 
     test('a failed exchange leaves the runner signed out', () async {
       final h = await _harness((_) async => _error(400, 'bad_request'));
-      final auth = CloudflareAuthService(h.api, isWeb: true);
-      final cleaned = await auth.completeSignInFrom(
-        Uri.parse('https://x.test/?login_code=old'),
+      final auth = CloudflareAuthService(
+        h.api,
+        isWeb: true,
+        takeTicket: () => 't1',
       );
+      final cleaned = await auth.completeSignInFrom(
+        Uri.parse('https://x.test/?signin=t1&login_code=old'),
+      );
+      expect(h.sent, hasLength(1));
       expect(cleaned.toString(), 'https://x.test/');
       expect(auth.current, isNull);
     });

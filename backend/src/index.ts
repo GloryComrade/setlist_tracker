@@ -125,6 +125,25 @@ export async function handleApi(
   throw notFound();
 }
 
+/**
+ * Browser protections for the website: https only, no showing it inside
+ * another site's frame, no guessing file types, and no full addresses
+ * (invite links, sign-in codes) sent to other sites.
+ */
+const PAGE_HEADERS: Record<string, string> = {
+  "Strict-Transport-Security": "max-age=31536000",
+  "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+};
+
+function withPageHeaders(response: Response): Response {
+  const r = new Response(response.body, response);
+  for (const [k, v] of Object.entries(PAGE_HEADERS)) r.headers.set(k, v);
+  return r;
+}
+
 function isLocalHost(host: string): boolean {
   return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
 }
@@ -150,7 +169,7 @@ export default {
       });
     }
     if (url.pathname !== "/api" && !url.pathname.startsWith("/api/")) {
-      return env.ASSETS.fetch(request);
+      return withPageHeaders(await env.ASSETS.fetch(request));
     }
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request) });

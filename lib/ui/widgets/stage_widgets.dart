@@ -1112,35 +1112,39 @@ class WholeWordsText extends StatelessWidget {
   /// What a screen reader says instead of [text], as on [Text].
   final String? semanticsLabel;
 
+  /// The text size at which every word of [text] fits in [maxWidth]. For
+  /// places a [LayoutBuilder] can't go, such as inside [IntrinsicHeight].
+  static TextScaler scalerFor(
+    BuildContext context,
+    String text,
+    TextStyle? style,
+    double maxWidth,
+  ) {
+    final scaler = MediaQuery.textScalerOf(context);
+    if (!maxWidth.isFinite) return scaler;
+    final widest = text
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .map((w) => measureTextWidth(context, w, style))
+        .fold(0.0, math.max);
+    if (widest <= maxWidth) return scaler;
+    final size = DefaultTextStyle.of(context).style.merge(style).fontSize ?? 14;
+    final scaled = scaler.scale(size) * 0.99 * maxWidth / widest;
+    // A long word on a small phone (DECEMBER at 320 px) can go below the type
+    // at 100%, but never under two thirds of it.
+    return TextScaler.linear(math.max(scaled, size * 0.66) / size);
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final scaler = MediaQuery.textScalerOf(context);
-        var fit = scaler;
-        if (constraints.maxWidth.isFinite) {
-          final widest = text
-              .split(RegExp(r'\s+'))
-              .where((w) => w.isNotEmpty)
-              .map((w) => measureTextWidth(context, w, style))
-              .fold(0.0, math.max);
-          if (widest > constraints.maxWidth) {
-            final size =
-                DefaultTextStyle.of(context).style.merge(style).fontSize ?? 14;
-            final scaled =
-                scaler.scale(size) * 0.99 * constraints.maxWidth / widest;
-            // Never smaller than the type at 100%.
-            fit = TextScaler.linear(math.max(scaled, size) / size);
-          }
-        }
-        return Text(
-          text,
-          style: style,
-          textAlign: textAlign,
-          textScaler: fit,
-          semanticsLabel: semanticsLabel,
-        );
-      },
+      builder: (context, constraints) => Text(
+        text,
+        style: style,
+        textAlign: textAlign,
+        textScaler: scalerFor(context, text, style, constraints.maxWidth),
+        semanticsLabel: semanticsLabel,
+      ),
     );
   }
 }

@@ -424,6 +424,8 @@ class CrewController extends Notifier<CrewState> {
           mine: true,
           avatarBadge: p.avatarBadge,
           avatarUrl: p.avatarUrl,
+          shoutouts: p.shoutouts,
+          seenBy: p.seenBy,
         ),
       );
     }

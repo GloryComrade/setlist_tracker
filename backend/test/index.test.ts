@@ -26,6 +26,9 @@ describe("routing", () => {
     for (const path of ["/", "/crew", "/apiary"]) {
       const res = await worker.fetch(new Request(`${ORIGIN}${path}`), testEnv);
       expect(await res.text()).toBe("<html>");
+      expect(res.headers.get("Content-Type")).toBe("text/html");
+      expect(res.headers.get("X-Frame-Options")).toBe("DENY");
+      expect(res.headers.get("Strict-Transport-Security")).toContain("max-age=");
     }
     expect(seen).toEqual(["/", "/crew", "/apiary"]);
   });

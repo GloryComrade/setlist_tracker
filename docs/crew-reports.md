@@ -42,7 +42,8 @@ npx wrangler d1 execute setlist-tracker --remote --command \
     ORDER BY r.created_at DESC LIMIT 20"
 ```
 
-`post_data` holds a copy of what was reported (the Show's JSON, or the photo
+`post_data` holds a copy of what was reported (the Show's JSON as the
+reporter could see it, without a GPS route that wasn't shared, or the photo
 as base64 JPEG for `post_id = 'avatar'`).
 
 ## Act on one

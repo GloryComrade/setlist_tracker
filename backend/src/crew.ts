@@ -30,7 +30,7 @@ import type { Env } from "./env";
 import { hasBlockedWords } from "./filter";
 import { ApiError, json, noContent, readJson } from "./http";
 import { type Background, detached, notifyShoutout, savePushPrefs } from "./push";
-import { notifyReport } from "./reports";
+import { checkReports, notifyReport } from "./reports";
 import { forgetMyViews, seenSummaries, showViewsRoute } from "./show_views";
 import { postShoutoutsRoute, shoutoutRoute, VISIBLE_SHOUTOUT } from "./shoutouts";
 import { tourInvitesRoute } from "./tour_invites";
@@ -385,15 +385,17 @@ export function utcDate(now: Date): string {
 }
 
 /**
- * SQL for the active Tour of the runner in [col]: their non-deleted Tour
- * with the latest setup.raceDate on or after ?2 (today, UTC). Selects
- * [what] from it (the Tour row is `t`).
+ * SQL for the active Tour of the runner in [col]: the newest Tour they
+ * booked, like the one their own app shows, among those not deleted with a
+ * setup.raceDate on or after ?2 (today, UTC). Selects [what] from it (the
+ * Tour row is `t`).
  */
 const ACTIVE_TOUR = (col: string, what: string) => `(
   SELECT ${what} FROM records t
   WHERE t.user_id = ${col} AND t.kind = 'tours' AND t.deleted_at IS NULL
     AND json_extract(t.data, '$.setup.raceDate') >= ?2
-  ORDER BY json_extract(t.data, '$.setup.raceDate') DESC, t.id DESC
+  ORDER BY coalesce(json_extract(t.data, '$.createdAt'), '') DESC,
+    json_extract(t.data, '$.setup.raceDate') DESC, t.id DESC
   LIMIT 1)`;
 
 const TOUR_SUMMARY_JSON = `json_object(
@@ -401,7 +403,7 @@ const TOUR_SUMMARY_JSON = `json_object(
     'name', json_extract(t.data, '$.name'),
     'raceDate', json_extract(t.data, '$.setup.raceDate'),
     'raceDistance', json_extract(t.data, '$.setup.raceDistance'),
-    'featuring', json(json_extract(t.data, '$.featuring')))`;
+    'featuring', json(t.data -> '$.featuring'))`;
 
 export interface Featuring {
   userId: string;
@@ -551,10 +553,18 @@ export async function mateDetail(
 
 export async function leaveCrew(db: D1Database, me: string, other: string) {
   const [a, b] = pair(me, other);
-  await db
-    .prepare("DELETE FROM crew_links WHERE user_a = ? AND user_b = ?")
-    .bind(a, b)
-    .run();
+  await db.batch([
+    db.prepare("DELETE FROM crew_links WHERE user_a = ? AND user_b = ?").bind(a, b),
+    cancelInvites(db, me),
+  ]);
+}
+
+/**
+ * Cancels [me]'s open invite codes, so a runner they removed or blocked
+ * can't come back on an old one. The next Invite a friend makes a fresh code.
+ */
+function cancelInvites(db: D1Database, me: string): D1PreparedStatement {
+  return db.prepare("DELETE FROM crew_invites WHERE owner = ?").bind(me);
 }
 
 export async function block(
@@ -575,6 +585,7 @@ export async function block(
       `INSERT INTO crew_blocks (blocker, blocked, created_at) VALUES (?, ?, ?)
        ON CONFLICT DO NOTHING`,
     ).bind(me, other, iso(now)),
+    cancelInvites(db, me),
   ]);
 }
 
@@ -768,7 +779,10 @@ export async function unencore(db: D1Database, me: string, id: string) {
     .run();
 }
 
-/** Reports a Show. The server copies the Show's data into the report. */
+/**
+ * Reports a Show. The report keeps a copy of the Show as the reporter could
+ * see it, so a route the runner didn't share stays out of it.
+ */
 export async function report(
   db: D1Database,
   me: string,
@@ -788,13 +802,22 @@ export async function report(
   if (show.owner === me) {
     throw new ApiError("bad_request", "You can't report your own Show.");
   }
+  await checkReports(db, me, now);
   await db
     .prepare(
       `INSERT INTO crew_reports
          (id, reporter, post_id, reported_user, post_data, reason, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(crypto.randomUUID(), me, show.id, show.owner, show.data, text, iso(now))
+    .bind(
+      crypto.randomUUID(),
+      me,
+      show.id,
+      show.owner,
+      JSON.stringify(crewView(JSON.parse(show.data))),
+      text,
+      iso(now),
+    )
     .run();
 }
 

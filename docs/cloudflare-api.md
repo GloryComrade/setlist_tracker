@@ -60,7 +60,8 @@ clear error when its secrets are missing:
 Access tokens are HS256 JWTs signed with `SESSION_SECRET`:
 `{"sub": userId, "iat", "exp": iat + 3600}`. Refresh tokens are 32 random
 bytes (base64url). Only their SHA-256 is stored. They last 60 days, and each
-refresh swaps the old token for a new one.
+refresh swaps the old token for a new one; the old one still works for 5
+minutes, for a lost answer or a second tab.
 
 Every successful sign-in ends with this **session** object:
 
@@ -90,6 +91,10 @@ Every successful sign-in ends with this **session** object:
    (before any `#`). On error it adds `login_error=<code>` instead.
 4. The app calls `POST /api/auth/exchange {"code"}` and gets the **session**.
    On the web, the app then strips `login_code` from the address bar.
+   The web app also puts a random `signin=<ticket>` on its `return` address
+   and keeps the ticket in localStorage. It ignores a `login_code` that comes
+   back without the matching ticket, so nobody can sign a runner into another
+   account with a link.
 
 The iPhone opens step 1 in `ASWebAuthenticationSession` (Flutter package
 `flutter_web_auth_2`) with callback scheme `com.glorycomrade.setlisttracker`,
@@ -167,8 +172,8 @@ syncs (Backstage Pass, the `records` table). The rules:
   wrote) and `gearName`, the `name` of the owner's non-deleted Gear whose id
   is the Show's `gearId` (`null` otherwise). `sharedAt` is the Show's
   `updatedAt` as synced.
-- A runner's **active Tour** is their non-deleted Tour with the latest
-  `setup.raceDate` that is today (UTC) or later; `null` when there is none.
+- A runner's **active Tour** is the newest one they booked (`createdAt`), not
+  deleted, whose `setup.raceDate` is today (UTC) or later; `null` when there is none.
   A missing `setup.raceDistance` means `marathon`.
 - Two Tours are **co-headlined** when `setup.raceDate` and
   `setup.raceDistance` match. There is no server table for this: the app
@@ -183,7 +188,9 @@ syncs (Backstage Pass, the `records` table). The rules:
 - Encores: only on a Show you can see, and never on your own. Posts return
   how many Encores a Show has and whether one is yours. Who gave them comes
   from the audience route (see "Seen by, who gave Encores, and Shout-outs").
-- A report copies the Show's data on the server and hides that Show from the
+- Reports of any kind are limited to 20 a day per runner (429 `too_many_tries`).
+- A report copies the Show's data on the server, as the reporter could see it
+  (no GPS route unless it was shared), and hides that Show from the
   reporter (feed and mate page).
 
 All Crew routes need sign-in.
@@ -199,7 +206,7 @@ All Crew routes need sign-in.
 | `POST /api/crew/join` | `{code}` | `{"userId"}`, or `invite_invalid` / `own_invite` / `need_stage_name` / `too_many_tries` |
 | `GET /api/crew/mates` | | `{"mates": [Mate]}`: your Crew first, then the runners you blocked |
 | `GET /api/crew/mates/{userId}` | | `{mate: {userId, stageName, color, since}, tour: <Tour JSON>\|null, shows: [Post]}`, or 404 `not_found` unless they're in your Crew (or it's you) |
-| `DELETE /api/crew/mates/{userId}` | | 204 (leave each other's Crew) |
+| `DELETE /api/crew/mates/{userId}` | | 204 (leave each other's Crew, and cancel your open invite codes; blocking cancels them too) |
 | `POST /api/crew/blocks` | `{userId}` | 204 (also ends the Crew link; `cant_block` for yourself or an unknown id) |
 | `DELETE /api/crew/blocks/{userId}` | | 204 |
 | `GET /api/crew/feed` | | `{"posts": [Post]}`: newest 60 by Show `date`, from you and your Crew, leaving out Shows you reported |

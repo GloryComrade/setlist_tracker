@@ -164,7 +164,15 @@ class SyncEngine {
     final local = await record.get(txn);
     final localUpdated = parseDate(local?['updatedAt']);
     if (localUpdated != null && !row.updatedAt.isAfter(localUpdated)) {
-      return false;
+      // A copy dated in the future was saved while this device's clock was
+      // wrong. Once it's uploaded, the cloud's copy is the one to trust.
+      final fromWrongClock = localUpdated.isAfter(
+        DateTime.now().add(const Duration(minutes: 5)),
+      );
+      final unsent = await outboxStore
+          .record(outboxKey(name, row.id))
+          .exists(txn);
+      if (!fromWrongClock || unsent) return false;
     }
     await record.put(txn, {
       ...row.data,

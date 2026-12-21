@@ -136,18 +136,15 @@ void main() {
     expect(find.text('NOTHING NEW'), findsNothing);
   });
 
-  testWidgets('refused access explains where to turn it on', (tester) async {
+  testWidgets('refused access offers booking by hand, not Settings', (tester) async {
     final db = (await tester.runAsync(_db))!;
     await tester.pumpWidget(_app(db, FakeHealth(const [], deny: true)));
     await tester.tap(find.text('Import runs'));
     await _settle(tester);
     expect(find.text('APPLE HEALTH IS CLOSED'), findsOneWidget);
-    expect(
-      find.textContaining(
-        'Settings > Health > Data Access & Devices > Setlist Tracker',
-      ),
-      findsOneWidget,
-    );
+    expect(find.textContaining('by hand'), findsOneWidget);
+    // No nudge back to Settings after a refusal (App Review 5.1.1(iv)).
+    expect(find.textContaining('Settings'), findsNothing);
   });
 
   testWidgets('hidden where Apple Health does not exist', (tester) async {

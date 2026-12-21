@@ -99,9 +99,6 @@ class _FakeGps implements LocationSource {
       return _fix(t, meters, s);
     });
   }
-
-  @override
-  Future<void> openSettings() async {}
 }
 
 class _FakeHealth implements HealthSource {

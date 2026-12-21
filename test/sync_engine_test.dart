@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sembast/sembast_memory.dart';
 import 'package:setlist_tracker/data/local/sembast_repositories.dart';
 import 'package:setlist_tracker/data/sync/sync_engine.dart';
+import 'package:setlist_tracker/data/sync/sync_stores.dart';
 import 'package:setlist_tracker/models/gear.dart';
 
 import 'fakes/fake_backend.dart';
@@ -93,6 +94,28 @@ void main() {
       expect((await bGear.getById('g1'))?.name, 'Newer');
     },
   );
+
+  test('a copy saved with the clock ahead gives way to the cloud', () async {
+    final a = await newDb();
+    final aSync = SyncEngine(a, remote);
+    final gear = SembastGearRepository(a);
+    await gear.save(_gear('g1', 'Original'));
+    await aSync.adopt('r');
+    await aSync.sync();
+    final record = recordStore('gear').record('g1');
+    await record.update(a, {'updatedAt': '2099-01-01T00:00:00.000Z'});
+
+    final b = await newDb();
+    final bSync = SyncEngine(b, remote);
+    await bSync.adopt('r');
+    await bSync.sync();
+    final bGear = SembastGearRepository(b);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    await bGear.save((await bGear.getById('g1'))!.copyWith(name: 'Newer'));
+    await bSync.sync();
+    await aSync.sync();
+    expect((await gear.getById('g1'))?.name, 'Newer');
+  });
 
   test('a big first upload pulls completely on another device', () async {
     final a = await newDb();

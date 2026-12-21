@@ -4,14 +4,12 @@ Everything here is ready to copy into **App Store Connect → Apps → Setlist
 Tracker**. Character limits are in brackets. The site is
 `https://setlisttracker.com`.
 
-**Status (Nov 21, 2026):** App Information, Pricing, Age Rating and the App
-Privacy answers are filled in. Still to do: **Publish** on App Privacy, the
-version page below, screenshots, review notes, and a TestFlight build.
-Shout-outs and Seen by changed two answers since then: add **Usage Data →
-Product Interaction** on App Privacy, and switch **Messaging and chat** to
-Yes on Age Rating.
-Push notifications (build 5, version 1.0) change no App Privacy answer and
-no Age Rating answer; the review notes below mention them.
+**Status (Dec 16, 2026):** version 1.0 with build 7 is in App Review, set to
+release by itself once approved. Build 5 was rejected on Dec 3 for showing
+Crew mates' routes on a map (Guideline 5.1.2) and for pointing to Settings
+after location was refused (5.1.1). Build 7 keeps every route map private
+unless the runner shares that one Show, and the app is rated 18+. Everything
+below is filled in; use it again for the next version.
 
 ## App Information
 
@@ -23,11 +21,10 @@ no Age Rating answer; the review notes below mention them.
   third-party content**, and tick that you have the rights. The app shows
   song titles and album art from Apple's and Spotify's catalogs through
   their public search APIs, as their terms allow, and links back to them.
-  (This was set to "No" at first. Change it before you submit.)
 
 ## Pricing and Availability
 
-Free, in all countries.
+Free, in every country except mainland China (it needs extra filings there).
 
 ## Version page
 
@@ -135,7 +132,8 @@ content, gambling, alcohol, medical treatment and so on), except these:
   treatment advice.
 - **Unrestricted web access**: No.
 
-Use the rating App Store Connect works out from these answers.
+The rating is set to **18+** by hand (override), which App Review asked for
+because Crew mates can share a route map.
 
 ## App Privacy ("nutrition label")
 
@@ -216,6 +214,11 @@ account.
 > running with the screen locked so the route and distance are complete
 > (the app asks for "While Using" only; iOS shows the blue location
 > indicator). There is no location use outside a run you started.
+>
+> Location shared with friends: a Show's route map is private. The runner can
+> turn on "Share route map with the Crew" for one Show at a time; it is off for every
+> new Show, and there is no setting that shares every route. If location is
+> refused, Go Live offers booking the Show by hand and doesn't ask again.
 >
 > Notifications (opt-in): the app asks for permission the first time you
 > open The Crew tab, never at launch. It notifies you when a Crew mate logs

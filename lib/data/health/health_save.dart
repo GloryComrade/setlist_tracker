@@ -54,7 +54,9 @@ Future<void> saveShowToHealth(
     final uuid = await health.saveRun(healthRunFor(show, route: route));
     if (uuid == null) return;
     final repo = ref.read(showRepositoryProvider);
-    final latest = await repo.getById(show.id) ?? show;
+    final latest = await repo.getById(show.id);
+    // Deleted while Health was saving: don't bring it back.
+    if (latest == null) return;
     await repo.save(
       latest.copyWith(healthWorkoutId: uuid, updatedAt: DateTime.now()),
     );
