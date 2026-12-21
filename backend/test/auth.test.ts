@@ -107,7 +107,7 @@ describe("users", () => {
 });
 
 describe("refresh tokens", () => {
-  it("stores only the SHA-256, rotates on refresh, and works once", async () => {
+  it("stores only the SHA-256, rotates on refresh, and works again only briefly", async () => {
     const r = await newRunner();
     expect(await count("SELECT count(*) AS n FROM sessions WHERE token_hash = ?", r.refreshToken)).toBe(0);
     expect(
@@ -127,11 +127,16 @@ describe("refresh tokens", () => {
     expect(res.body.expiresAt).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
     expect(await verifyAccessToken(env, res.body.accessToken)).toBe(r.user.id);
 
-    const again = await callJson("POST", "/api/auth/refresh", {
-      body: { refreshToken: r.refreshToken },
+    // A lost answer or a second tab: the old token still works for 5 minutes.
+    const soon = new Date(Date.now() + 4 * 60_000);
+    await expect(refreshSession(env, r.refreshToken, soon)).resolves.toMatchObject({
+      user: { id: r.user.id },
     });
-    expect(again.status).toBe(401);
-    expect(again.body.error).toBe("not_signed_in");
+    // Using it again didn't give it more time.
+    const late = new Date(Date.now() + 6 * 60_000);
+    await expect(refreshSession(env, r.refreshToken, late)).rejects.toMatchObject({
+      code: "not_signed_in",
+    });
 
     const next = await callJson("POST", "/api/auth/refresh", {
       body: { refreshToken: res.body.refreshToken },

@@ -9,6 +9,8 @@ import { addMs, DAY, iso, MINUTE, randomToken, sha256Base64url } from "./util";
 export const ACCESS_TOKEN_SECONDS = 3600;
 export const REFRESH_TOKEN_MS = 60 * DAY;
 export const LOGIN_CODE_MS = MINUTE;
+/** How long a spent refresh token still works (see refreshSession). */
+export const REFRESH_GRACE_MS = 5 * MINUTE;
 
 export interface User {
   id: string;
@@ -156,8 +158,10 @@ export async function createSession(
 }
 
 /**
- * Swaps [refreshToken] for a new session. The old token is deleted in the
- * same statement that reads it, so it can be used only once.
+ * Swaps [refreshToken] for a new session. The old token then runs out in
+ * REFRESH_GRACE_MS instead of at once, so a runner whose answer got lost, or
+ * who has the app open in two tabs, isn't signed out. Using it again doesn't
+ * give it more time.
  */
 export async function refreshSession(
   env: Env,
@@ -166,10 +170,15 @@ export async function refreshSession(
 ): Promise<Session> {
   sessionKey(env); // not_configured before the token is spent
   const row = await env.DB.prepare(
-    `DELETE FROM sessions WHERE token_hash = ? AND expires_at > ?
+    `UPDATE sessions SET expires_at = min(expires_at, ?3)
+     WHERE token_hash = ?1 AND expires_at > ?2
      RETURNING user_id`,
   )
-    .bind(await sha256Base64url(refreshToken), iso(now))
+    .bind(
+      await sha256Base64url(refreshToken),
+      iso(now),
+      iso(addMs(now, REFRESH_GRACE_MS)),
+    )
     .first<{ user_id: string }>();
   const user = row ? await getUser(env.DB, row.user_id) : null;
   if (!user) throw new ApiError("not_signed_in", SIGN_IN_AGAIN);

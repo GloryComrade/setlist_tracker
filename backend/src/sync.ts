@@ -3,11 +3,15 @@
 import type { Env } from "./env";
 import { ApiError, json, readJson } from "./http";
 import { type Background, detached, notifyNewShows } from "./push";
-import { byteLength, iso, isObject, normalizeIso } from "./util";
+import { addMs, byteLength, iso, isObject, MINUTE, normalizeIso } from "./util";
 
 export const SYNC_TABLES = ["shows", "gear", "saved_mixes", "tours"] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];
 export const MAX_ROWS = 500;
+/** One record. A marathon with its GPS route is about 45 KB. */
+export const MAX_ROW_BYTES = 1024 * 1024;
+/** How far ahead of the server a device's clock may run. */
+export const MAX_CLOCK_AHEAD_MS = 5 * MINUTE;
 
 // Rows go to D1 as one JSON array per statement (D1 allows only 100 bound
 // parameters per statement). Chunks keep each array well under D1's 2 MB
@@ -54,7 +58,11 @@ function parseRows(body: Record<string, unknown>): InRow[] {
       deletedAt = normalizeIso(r.deletedAt);
       if (!deletedAt) throw badRow();
     }
-    return { id, data: JSON.stringify(data), updatedAt, deletedAt };
+    const text = JSON.stringify(data);
+    if (byteLength(text) > MAX_ROW_BYTES) {
+      throw new ApiError("bad_request", "One of these is too big for Backstage Pass to sync.");
+    }
+    return { id, data: text, updatedAt, deletedAt };
   });
 }
 
@@ -63,6 +71,10 @@ function parseRows(body: Record<string, unknown>): InRow[] {
  * updatedAt is later; otherwise the row is written with the server's
  * syncedAt (one value for the whole call). Rows whose id already belongs to
  * another runner are skipped and returned.
+ *
+ * A device whose clock runs ahead can't lock a record: an updatedAt more than
+ * MAX_CLOCK_AHEAD_MS in the future counts as now, both on the way in and
+ * when it's already stored.
  *
  * Everything runs in a single D1 batch: first the lookup of foreign ids,
  * then the upserts, whose ON CONFLICT clause also refuses to touch another
@@ -77,6 +89,8 @@ export async function upsertRows(
   now: Date = new Date(),
 ): Promise<{ rejected: string[]; added: string[]; syncedAt: string }> {
   const syncedAt = iso(now);
+  const latest = iso(addMs(now, MAX_CLOCK_AHEAD_MS));
+  rows = rows.map((r) => (r.updatedAt > latest ? { ...r, updatedAt: syncedAt } : r));
   if (rows.length === 0) return { rejected: [], added: [], syncedAt };
 
   const chunks: InRow[][] = [];
@@ -128,9 +142,10 @@ export async function upsertRows(
              deleted_at = excluded.deleted_at,
              synced_at = excluded.synced_at
            WHERE records.user_id = excluded.user_id
-             AND records.updated_at <= excluded.updated_at`,
+             AND (records.updated_at <= excluded.updated_at
+               OR records.updated_at > ?5)`,
         )
-        .bind(userId, table, syncedAt, JSON.stringify(chunk))
+        .bind(userId, table, syncedAt, JSON.stringify(chunk), latest)
     ),
   ];
   const [foreign, mine] = await db.batch<{ id: string }>(statements);

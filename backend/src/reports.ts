@@ -11,6 +11,29 @@
 // (docs/crew-reports.md has the query to read them).
 
 import type { Env } from "./env";
+import { ApiError } from "./http";
+import { addMs, DAY, iso } from "./util";
+
+/** Each report emails the developer, so one runner can't send a flood. */
+export const MAX_REPORTS_PER_DAY = 20;
+
+/** Throws too_many_tries once [me] has sent a day's worth of reports. */
+export async function checkReports(
+  db: D1Database,
+  me: string,
+  now: Date,
+): Promise<void> {
+  const row = await db
+    .prepare("SELECT count(*) AS n FROM crew_reports WHERE reporter = ? AND created_at > ?")
+    .bind(me, iso(addMs(now, -DAY)))
+    .first<{ n: number }>();
+  if ((row?.n ?? 0) >= MAX_REPORTS_PER_DAY) {
+    throw new ApiError(
+      "too_many_tries",
+      "That's a lot of reports for one day. Blocking someone works right away.",
+    );
+  }
+}
 
 /** What was reported: a Show on the Crew feed, a profile photo, or a Shout-out. */
 export type ReportKind = "show" | "photo" | "shoutout";

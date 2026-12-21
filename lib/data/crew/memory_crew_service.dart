@@ -83,14 +83,14 @@ class MemoryCrewService implements CrewService {
   void addTour(String owner, Tour tour) =>
       tours.putIfAbsent(owner, () => []).add(tour);
 
-  /// The non-deleted Tour with the latest Opening Night still to come.
+  /// The newest Tour booked whose Opening Night is still to come.
   Tour? activeTour(String owner) {
     final n = (today ?? DateTime.now()).toUtc();
     final day = DateTime(n.year, n.month, n.day);
     Tour? best;
     for (final t in tours[owner] ?? const <Tour>[]) {
       if (t.isDeleted || t.setup.raceDate.isBefore(day)) continue;
-      if (best == null || t.setup.raceDate.isAfter(best.setup.raceDate)) {
+      if (best == null || !t.createdAt.isBefore(best.createdAt)) {
         best = t;
       }
     }

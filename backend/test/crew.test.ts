@@ -608,13 +608,14 @@ describe("old sharing routes", () => {
 });
 
 describe("mates and their Tours", () => {
-  it("each mate carries their active Tour: the latest race on or after today", async () => {
+  it("each mate carries their active Tour: the newest they booked, with race day still to come", async () => {
     const { maya, ryan } = await crewPair();
-    const [past, soon, later, gone] = [rid("past"), rid("soon"), rid("later"), rid("gone")];
+    const [past, soon, later, farther, gone] = [rid("past"), rid("soon"), rid("later"), rid("farther"), rid("gone")];
     await sync(ryan, "tours", [
       { id: past, data: tour(past, { raceDate: day(-3), raceDistance: "half" }) },
-      { id: soon, data: tour(soon, { raceDate: day(0), raceDistance: "tenK" }) },
-      { id: later, data: tour(later, { raceDate: day(90) }, { name: "Boston Tour", featuring: { userId: maya.user.id, stageName: "Maya" } }) },
+      { id: soon, data: tour(soon, { raceDate: day(0), raceDistance: "tenK" }, { createdAt: "2026-11-01T00:00:00.000Z" }) },
+      { id: farther, data: tour(farther, { raceDate: day(150) }, { createdAt: "2026-10-01T00:00:00.000Z" }) },
+      { id: later, data: tour(later, { raceDate: day(90) }, { name: "Boston Tour", createdAt: "2026-12-01T00:00:00.000Z", featuring: { userId: maya.user.id, stageName: "Maya" } }) },
       { id: gone, data: tour(gone, { raceDate: day(200) }), deletedAt: new Date().toISOString() },
     ]);
     const mates = (await callJson("GET", "/api/crew/mates", { token: maya.token })).body.mates;
@@ -644,6 +645,17 @@ describe("mates and their Tours", () => {
 
     // No Tour at all: null.
     expect((await callJson("GET", "/api/crew/mates", { token: ryan.token })).body.mates[0].tour).toBeNull();
+  });
+
+  it("a Tour with a broken featuring still lists the mate", async () => {
+    const { maya, ryan } = await crewPair();
+    const t = rid("odd");
+    await sync(ryan, "tours", [
+      { id: t, data: tour(t, { raceDate: day(30) }, { featuring: "Maya" }) },
+    ]);
+    const res = await callJson("GET", "/api/crew/mates", { token: maya.token });
+    expect(res.status).toBe(200);
+    expect(res.body.mates[0].tour.id).toBe(t);
   });
 
   it("mate detail has their profile, whole active Tour and every visible Show", async () => {
