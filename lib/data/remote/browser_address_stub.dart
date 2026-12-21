@@ -4,3 +4,7 @@ void openInThisTab(String url) =>
 
 /// Nothing to tidy without an address bar.
 void replaceAddress(String url) {}
+
+/// Native sign-in never leaves the app, so there's nothing to remember.
+void saveSignInTicket(String ticket) {}
+String? takeSignInTicket() => null;

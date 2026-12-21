@@ -53,6 +53,8 @@ describe("DELETE /api/me", () => {
     await call("POST", "/api/crew/join", { token: me.token, body: { code: "ZZZZZZZZ" } });
     await call("POST", "/api/crew/blocks", { token: me.token, body: { userId: blocker.user.id } });
     await call("POST", "/api/crew/blocks", { token: blocker.token, body: { userId: me.user.id } });
+    // Blocking cancelled my code; make another.
+    await call("POST", "/api/crew/invite", { token: me.token });
     // Shows both ways, Encores given and received, reports made and naming me.
     for (const r of [me, friend]) {
       const id = crypto.randomUUID();
