@@ -239,6 +239,17 @@ void main() {
       expect(h.sent.where((s) => s.path == '/api/auth/refresh'), hasLength(1));
     });
 
+    test('a refused refresh signs out, a busy server does not', () async {
+      var status = 429;
+      final h = await _harness((_) async => _error(status, 'x'));
+      await h.signIn(expiresAt: _now);
+      await expectLater(h.api.get('/api/me'), throwsA(anything));
+      expect(h.api.session?.refreshToken, 'r1');
+      status = 401;
+      await expectLater(h.api.get('/api/me'), throwsA(anything));
+      expect(h.api.session, isNull);
+    });
+
     test('concurrent calls share one in-flight refresh', () async {
       final gate = Completer<void>();
       var refreshes = 0;

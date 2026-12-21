@@ -33,9 +33,6 @@ abstract class LocationSource {
   /// Fixes as they arrive. Keeps going in the background on iPhone, with
   /// the blue location pill showing.
   Stream<GpsPoint> fixes();
-
-  /// Opens this app's page in the Settings app.
-  Future<void> openSettings();
 }
 
 class UnavailableLocationSource implements LocationSource {
@@ -49,9 +46,6 @@ class UnavailableLocationSource implements LocationSource {
 
   @override
   Stream<GpsPoint> fixes() => const Stream.empty();
-
-  @override
-  Future<void> openSettings() async {}
 }
 
 /// iPhone GPS through the `geolocator` plugin.
@@ -99,11 +93,6 @@ class DeviceLocationSource implements LocationSource {
           accuracyM: p.accuracy,
         ),
       );
-
-  @override
-  Future<void> openSettings() async {
-    await Geolocator.openAppSettings();
-  }
 }
 
 /// GPS on iPhone, nothing anywhere else.

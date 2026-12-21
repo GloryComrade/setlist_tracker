@@ -30,12 +30,30 @@ class SembastRecordingStore implements RecordingStore {
   static final _store = StoreRef<String, Object?>('live_recording');
   static const _key = 'current';
 
+  /// Fixes are kept in pieces of this many, so a save writes only the newest
+  /// piece and not the whole run again.
+  static const _piece = 100;
+  static String _pieceKey(int i) => 'points-$i';
+
+  /// The run last saved here and how many of its fixes are on disk.
+  DateTime? _savedRun;
+  int _savedPoints = 0;
+
   @override
   Future<LiveRecording?> load() async {
     final raw = await _store.record(_key).get(_db);
     if (raw is! Map) return null;
     try {
-      return LiveRecording.fromJson(raw.map((k, v) => MapEntry('$k', v)));
+      final json = raw.map((k, v) => MapEntry('$k', v));
+      // Older builds kept the fixes in the run's own record.
+      final pieces = json['pieces'];
+      if (pieces is int) {
+        json['points'] = [
+          for (var i = 0; i < pieces; i++)
+            ...?(await _store.record(_pieceKey(i)).get(_db) as List?),
+        ];
+      }
+      return LiveRecording.fromJson(json);
     } catch (e) {
       debugPrint('Live recording: $e');
       return null;
@@ -43,11 +61,30 @@ class SembastRecordingStore implements RecordingStore {
   }
 
   @override
-  Future<void> save(LiveRecording recording) =>
-      _store.record(_key).put(_db, recording.toJson());
+  Future<void> save(LiveRecording recording) => _db.transaction((txn) async {
+    final points = recording.points;
+    final count = points.length;
+    final sameRun = _savedRun == recording.startedAt && _savedPoints <= count;
+    if (!sameRun) await _store.delete(txn);
+    final pieces = (count / _piece).ceil();
+    for (var i = sameRun ? _savedPoints ~/ _piece : 0; i < pieces; i++) {
+      await _store.record(_pieceKey(i)).put(txn, [
+        for (final p in points.skip(i * _piece).take(_piece)) p.toJson(),
+      ]);
+    }
+    await _store.record(_key).put(txn, {
+      ...recording.toJson(withPoints: false),
+      'pieces': pieces,
+    });
+    _savedRun = recording.startedAt;
+    _savedPoints = count;
+  });
 
   @override
-  Future<void> clear() => _store.record(_key).delete(_db);
+  Future<void> clear() async {
+    _savedRun = null;
+    await _store.delete(_db);
+  }
 }
 
 class MemoryRecordingStore implements RecordingStore {

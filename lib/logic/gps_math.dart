@@ -340,11 +340,12 @@ class LiveRecording {
     );
   }
 
-  Map<String, Object?> toJson() => {
+  /// Without [withPoints], everything but the fixes (saved separately).
+  Map<String, Object?> toJson({bool withPoints = true}) => {
     'startedAt': utcString(startedAt),
     'resumes': [for (final r in resumes) utcString(r)],
     'pauses': [for (final p in pauses) utcString(p)],
-    'points': [for (final p in points) p.toJson()],
+    if (withPoints) 'points': [for (final p in points) p.toJson()],
     'elevationGainM': elevationGainM,
     'elevationBaseM': elevationBaseM,
     'splits': splitMovingSeconds,
