@@ -12,9 +12,6 @@ import '../../logic/spoken.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/stage_widgets.dart';
 
-const _settingsPath =
-    'Settings > Health > Data Access & Devices > Setlist Tracker';
-
 /// Backstage card that brings runs in from Apple Health. Only on iPhone: on
 /// web (and anywhere Health doesn't exist) it renders nothing.
 class AppleHealthCard extends ConsumerStatefulWidget {
@@ -154,8 +151,8 @@ class _HealthImportSheetState extends ConsumerState<HealthImportSheet> {
                     icon: Icons.lock_outline,
                     title: 'Apple Health is closed',
                     message:
-                        'Setlist Tracker can’t read your workouts. To let it, go '
-                        'to $_settingsPath and turn on Workouts.',
+                        'Setlist Tracker can’t read your workouts. You can '
+                        'still book every Show by hand.',
                   )
                 : runs.isEmpty
                 ? _Message(
@@ -166,9 +163,7 @@ class _HealthImportSheetState extends ConsumerState<HealthImportSheet> {
                               '$healthFirstImportDays days.'
                         : 'No new runs in Apple Health since '
                               '${DateFormat('MMM d').format(widget.lastImport!)}.',
-                    hint:
-                        'Missing a run? Check that Workouts is on in '
-                        '$_settingsPath.',
+                    hint: 'Missing a run? You can book it by hand.',
                   )
                 : _list(context, runs),
           ),

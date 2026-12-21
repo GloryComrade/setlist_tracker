@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,7 @@ import '../../models/track.dart';
 import '../../models/venue_details.dart';
 import '../../theme/app_theme.dart';
 import '../backstage/gear_dialog.dart';
+import '../crew/crew_widgets.dart';
 import '../song_picker/song_picker_sheet.dart';
 import '../widgets/album_art.dart';
 import '../live_show/route_poster.dart';
@@ -39,6 +41,11 @@ class ShowFormScreen extends ConsumerStatefulWidget {
     this.plannedShowId,
     this.fromRecording = false,
   });
+
+  /// The router's check before leaving by a link or the browser's back
+  /// button, which don't go through [PopScope].
+  static Future<bool> mayLeave() async => await _open?._mayLeave() ?? true;
+  static _ShowFormScreenState? _open;
 
   /// Null for a new Show.
   final String? showId;
@@ -112,6 +119,7 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
   @override
   void initState() {
     super.initState();
+    ShowFormScreen._open = this;
     // Pace preview updates as you type.
     _distance.addListener(_refresh);
     _duration.addListener(_refresh);
@@ -136,7 +144,85 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
       final plan = tour?.showById(widget.plannedShowId!);
       if (plan != null) _fillFromPlan(plan);
     }
-    if (mounted) setState(() => _loading = false);
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _saved = _contents();
+    });
+    for (final c in _texts) {
+      c.addListener(_checkChanged);
+    }
+  }
+
+  List<TextEditingController> get _texts => [
+    _gym,
+    _treadmill,
+    _incline,
+    _route,
+    _elevation,
+    _temp,
+    _wind,
+    _distance,
+    _duration,
+    _notes,
+    _songNote,
+  ];
+
+  /// Everything the runner can fill in, as it stands. Picking Studio or Live
+  /// alone doesn't count.
+  String _contents() => jsonEncode([
+    for (final c in _texts) c.text,
+    '$_date',
+    _workout.name,
+    [for (final t in _tracks) t.toJson()],
+    _useTrackTotals,
+    _surface.name,
+    _conditions?.name,
+    _effort,
+    _feel.name,
+    _gearId,
+    _crewPrivate,
+    _shareRoute,
+    _pickedSong?.toJson(),
+  ]);
+
+  /// [_contents] when the form opened.
+  String _saved = '';
+  bool _wasChanged = false;
+  bool get _changed => !_loading && _contents() != _saved;
+
+  /// Typing in most boxes doesn't rebuild the form, but its first change has
+  /// to, so leaving asks first.
+  void _checkChanged() {
+    if (_changed != _wasChanged) setState(() {});
+  }
+
+  /// Saved, or the runner already said to leave.
+  bool _leaving = false;
+  bool _asking = false;
+
+  /// Asks before throwing away what was typed.
+  Future<bool> _mayLeave() async {
+    if (_leaving || !mounted || !_changed) return true;
+    if (_asking) return false;
+    _asking = true;
+    final isNew = _existing == null;
+    final leave = await confirmCrew(
+      context,
+      title: isNew ? 'Leave without booking?' : 'Leave without saving?',
+      body: isNew
+          ? 'This Show isn’t on the Setlist yet.'
+          : 'Your changes to this Show will be lost.',
+      action: 'Leave',
+    );
+    _asking = false;
+    return leave;
+  }
+
+  Future<void> _leave() async {
+    if (!await _mayLeave() || !mounted) return;
+    _leaving = true;
+    leaveScreen(context);
   }
 
   void _fill(Show s) {
@@ -221,19 +307,8 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [
-      _gym,
-      _treadmill,
-      _incline,
-      _route,
-      _elevation,
-      _temp,
-      _wind,
-      _distance,
-      _duration,
-      _notes,
-      _songNote,
-    ]) {
+    if (ShowFormScreen._open == this) ShowFormScreen._open = null;
+    for (final c in _texts) {
       c.dispose();
     }
     super.dispose();
@@ -445,6 +520,7 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
     }
     if (!mounted) return;
     _snack(_existing == null ? 'Show booked.' : 'Show updated.');
+    _leaving = true;
     leaveScreen(context);
   }
 
@@ -467,59 +543,72 @@ class _ShowFormScreenState extends ConsumerState<ShowFormScreen> {
       );
     }
     final venue = _venue;
-    return Scaffold(
-      appBar: AppBar(
-        leading: backButtonFor(context),
-        title: Text(isEdit ? 'EDIT SHOW' : 'BOOK A SHOW'),
-        actions: [
-          if (venue != null)
-            TextButton(
-              onPressed: _saving ? null : _save,
-              child: const Text(
-                'Save',
-                style: TextStyle(fontWeight: FontWeight.w800),
+    _wasChanged = _changed;
+    return PopScope(
+      canPop: !_wasChanged,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: Navigator.of(context).canPop()
+              ? null
+              : IconButton(
+                  tooltip: 'Back',
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: _leave,
+                ),
+          title: Text(isEdit ? 'EDIT SHOW' : 'BOOK A SHOW'),
+          actions: [
+            if (venue != null)
+              TextButton(
+                onPressed: _saving ? null : _save,
+                child: const Text(
+                  'Save',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
               ),
-            ),
-        ],
-      ),
-      body: venue == null
-          ? _VenuePicker(onPicked: (v) => setState(() => _venue = v))
-          : Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  MaxWidth(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _basics(venue, isEdit),
-                        const SizedBox(height: 12),
-                        if (venue == Venue.studio) _studio() else _live(),
-                        const SizedBox(height: 12),
-                        _numbers(),
-                        const SizedBox(height: 12),
-                        _felt(),
-                        const SizedBox(height: 12),
-                        _gear(),
-                        const SizedBox(height: 12),
-                        _song(),
-                        ?_crew(),
-                        const SizedBox(height: 24),
-                        Center(
-                          child: StageButton(
-                            label: isEdit ? 'Save changes' : 'Book it',
-                            icon: Icons.mic,
-                            onPressed: _saving ? null : _save,
+          ],
+        ),
+        body: venue == null
+            ? _VenuePicker(onPicked: (v) => setState(() => _venue = v))
+            : Form(
+                key: _formKey,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    MaxWidth(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _basics(venue, isEdit),
+                          const SizedBox(height: 12),
+                          if (venue == Venue.studio) _studio() else _live(),
+                          const SizedBox(height: 12),
+                          _numbers(),
+                          const SizedBox(height: 12),
+                          _felt(),
+                          const SizedBox(height: 12),
+                          _gear(),
+                          const SizedBox(height: 12),
+                          _song(),
+                          ?_crew(),
+                          const SizedBox(height: 24),
+                          Center(
+                            child: StageButton(
+                              label: isEdit ? 'Save changes' : 'Book it',
+                              icon: Icons.mic,
+                              onPressed: _saving ? null : _save,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 32),
-                      ],
+                          const SizedBox(height: 32),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 
@@ -1207,7 +1296,7 @@ class _VenueCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      WholeWordsText(
                         venue.label.toUpperCase(),
                         style: Theme.of(context).textTheme.displaySmall
                             ?.copyWith(color: Colors.white),

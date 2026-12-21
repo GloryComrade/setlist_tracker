@@ -70,6 +70,7 @@ final appRouter = GoRouter(
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
     GoRoute(
       path: '/show/new',
+      onExit: (_, _) => ShowFormScreen.mayLeave(),
       builder: (_, state) => ShowFormScreen(
         plannedShowId: state.uri.queryParameters['plan'],
         fromRecording: state.uri.queryParameters['live'] == '1',
@@ -103,6 +104,7 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/show/:id/edit',
+      onExit: (_, _) => ShowFormScreen.mayLeave(),
       builder: (_, state) =>
           ShowFormScreen(showId: state.pathParameters['id']!),
     ),

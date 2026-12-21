@@ -6,6 +6,7 @@ import '../../data/providers.dart';
 import '../../logic/gold_records.dart';
 import '../../logic/record_wall.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/stage_widgets.dart';
 import '../widgets/album_art.dart';
 import 'gold_disc.dart';
 import 'record_wall_screen.dart';
@@ -26,34 +27,38 @@ class RecordsEntry extends ConsumerWidget {
       ...wall.where((r) => r.albumArtUrl == null),
     ].take(4).toList();
 
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _Door(
-              label: 'Gold Records',
-              caption: pressed == 0
-                  ? 'None pressed yet'
-                  : '$pressed of $total pressed',
-              art: const GoldDisc(size: 52),
-              onTap: () => context.push('/backstage/gold-records'),
+    return LayoutBuilder(
+      builder: (context, constraints) => IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _Door(
+                width: (constraints.maxWidth - 12) / 2,
+                label: 'Gold Records',
+                caption: pressed == 0
+                    ? 'None pressed yet'
+                    : '$pressed of $total pressed',
+                art: const GoldDisc(size: 52),
+                onTap: () => context.push('/backstage/gold-records'),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _Door(
-              label: 'The Record Wall',
-              caption: wall.isEmpty
-                  ? 'No songs yet'
-                  : wall.length == 1
-                  ? '1 song'
-                  : '${wall.length} songs',
-              art: _Mosaic(covers: covers),
-              onTap: () => context.push('/backstage/record-wall'),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _Door(
+                width: (constraints.maxWidth - 12) / 2,
+                label: 'The Record Wall',
+                caption: wall.isEmpty
+                    ? 'No songs yet'
+                    : wall.length == 1
+                    ? '1 song'
+                    : '${wall.length} songs',
+                art: _Mosaic(covers: covers),
+                onTap: () => context.push('/backstage/record-wall'),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -61,12 +66,14 @@ class RecordsEntry extends ConsumerWidget {
 
 class _Door extends StatelessWidget {
   const _Door({
+    required this.width,
     required this.label,
     required this.caption,
     required this.art,
     required this.onTap,
   });
 
+  final double width;
   final String label;
   final String caption;
   final Widget art;
@@ -74,6 +81,7 @@ class _Door extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final title = Theme.of(context).textTheme.titleLarge;
     return Semantics(
       button: true,
       label: '$label, $caption',
@@ -91,7 +99,13 @@ class _Door extends StatelessWidget {
                 const SizedBox(height: 14),
                 Text(
                   label.toUpperCase(),
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: title,
+                  textScaler: WholeWordsText.scalerFor(
+                    context,
+                    label.toUpperCase(),
+                    title,
+                    width - 32,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
