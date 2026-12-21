@@ -217,12 +217,19 @@ class MemoryCrewService implements CrewService {
   }
 
   @override
-  Future<void> leave(String userId) async => links.remove(_pair(me, userId));
+  Future<void> leave(String userId) async {
+    links.remove(_pair(me, userId));
+    _cancelInvites();
+  }
+
+  /// Like the Worker: old codes stop working when you remove or block someone.
+  void _cancelInvites() => invites.removeWhere((_, owner) => owner == me);
 
   @override
   Future<void> block(String userId) async {
     links.remove(_pair(me, userId));
     blocks.putIfAbsent(me, () => {}).add(userId);
+    _cancelInvites();
   }
 
   @override

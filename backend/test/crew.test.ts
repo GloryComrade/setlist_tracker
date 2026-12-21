@@ -212,6 +212,30 @@ describe("invites", () => {
     expect(await count("SELECT count(*) AS n FROM crew_invites WHERE owner = ?", r.user.id)).toBe(1);
   });
 
+  it("a removed or blocked mate can't come back on the old code", async () => {
+    for (const how of ["remove", "block"]) {
+      const maya = await newRunner("Maya");
+      const ryan = await newRunner("Ryan");
+      await profile(maya, "Maya");
+      await profile(ryan, "Ryan");
+      const code = await invite(maya);
+      const ryansCode = await invite(ryan);
+      expect((await join(ryan, code)).status).toBe(200);
+      if (how === "remove") {
+        await call("DELETE", `/api/crew/mates/${ryan.user.id}`, { token: maya.token });
+      } else {
+        await call("POST", "/api/crew/blocks", { token: maya.token, body: { userId: ryan.user.id } });
+        await call("DELETE", `/api/crew/blocks/${ryan.user.id}`, { token: maya.token });
+      }
+      expect((await join(ryan, code)).status).toBe(404);
+      // Only the remover's codes go. A fresh one lets Ryan back in.
+      expect(await invite(ryan)).toBe(ryansCode);
+      const fresh = await invite(maya);
+      expect(fresh).not.toBe(code);
+      expect((await join(ryan, fresh)).status).toBe(200);
+    }
+  });
+
   it("preview says who sent it; unknown codes are invite_invalid", async () => {
     const maya = await newRunner("Maya");
     const ryan = await newRunner("Ryan");
@@ -762,6 +786,25 @@ describe("reports", () => {
       .first<{ post_id: string; reported_user: string; post_data: string; reason: string }>();
     expect(report).toMatchObject({ post_id: showId, reported_user: maya.user.id, reason: "Not a real run" });
     expect(JSON.parse(report!.post_data).notes).toBe("original");
+  });
+
+  it("keeps a route the runner didn't share out of the report", async () => {
+    const { maya, ryan } = await crewPair();
+    const live = { gps: { polyline: "secret", segmentStarts: [0], splits: [540] } };
+    for (const shareRoute of [false, true]) {
+      const showId = await logShow(maya, `gps-${shareRoute}`, { live, shareRoute });
+      const res = await call("POST", `/api/crew/posts/${maya.user.id}:${showId}/report`, {
+        token: ryan.token,
+        body: { reason: "look" },
+      });
+      expect(res.status).toBe(204);
+      const row = await env.DB.prepare("SELECT post_data FROM crew_reports WHERE post_id = ?")
+        .bind(showId)
+        .first<{ post_data: string }>();
+      expect(JSON.parse(row!.post_data).live.gps).toEqual(
+        shareRoute ? live.gps : { polyline: "", splits: [540] },
+      );
+    }
   });
 
   it("can't report a Show you can't see", async () => {

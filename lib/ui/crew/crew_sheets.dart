@@ -459,8 +459,9 @@ class _MateSheet extends ConsumerWidget {
                   context,
                   title: 'Remove ${mate.stageName} from your Crew?',
                   body:
-                      'You’ll stop seeing each other’s Shows. You can join '
-                      'again with a new invite.',
+                      'You’ll stop seeing each other’s Shows. Invites you’ve '
+                      'already sent stop working, so send a new one to '
+                      'anyone who hasn’t joined yet.',
                   action: 'Remove',
                 );
                 if (!ok) return;
