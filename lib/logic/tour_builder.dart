@@ -611,13 +611,44 @@ class TourBuilder {
     // ---- Weeks and runs ----
     final firstStart = _addDays(race, -7 * weeks + 1);
     final tourWeeks = <TourWeek>[];
+    // The most miles the runner has held so far. A building week adds at most
+    // 10% to it, give or take the half mile runs are rounded to.
+    var high = math.max(base, 8.0);
+    var planned = 0.0;
+    final peakIdx = weeks - 1 - rules.peakGap;
     for (var i = 0; i < weeks; i++) {
       final start = _addDays(firstStart, 7 * i);
       final isRaceWeek = i == weeks - 1;
       final t = targets[i];
       final shows = isRaceWeek
           ? _raceWeek(setup, race, paces)
-          : _weekShows(setup, start, t, paces);
+          : _weekShows(
+              setup,
+              start,
+              t,
+              paces,
+              i <= peakIdx && !t.rest ? high * 1.10 + 0.5 : high,
+            );
+      if (i <= peakIdx && !t.rest) {
+        planned = math.max(
+          planned,
+          shows.fold(0.0, (sum, s) => sum + s.distanceMiles),
+        );
+        // A first week well under what they run now becomes the new base.
+        high = i == 0 && planned < high * 0.85
+            ? planned
+            : math.max(planned, high);
+      }
+      if (i == 0 && planned < base * 0.9) {
+        checks.add(
+          TourCheck(
+            'Fewer miles than you run now',
+            'No run is longer than the Headliner, so ${setup.daysPerWeek} '
+                'days a week starts this Tour at ${formatMiles(planned)}, not '
+                '${formatMiles(base)}. Another day keeps more of your miles.',
+          ),
+        );
+      }
       tourWeeks.add(
         TourWeek(
           number: i + 1,
@@ -839,39 +870,83 @@ class TourBuilder {
     );
   }
 
+  /// Splits a week's miles into runs that keep two promises: no run is
+  /// longer than the Headliner, and the week never adds up to more than
+  /// [limit]. Weeks too light for the usual minimums get fewer runs, then no
+  /// hard run, then shorter easy ones.
+  ({double long, _Workout? quality, List<double> easy, bool hasRecovery})
+  _split(_WeekTarget t, int daysPerWeek, double limit) {
+    var long = math.max(3.0, t.longMiles);
+    var quality = daysPerWeek < 3
+        ? null
+        : switch (t.quality) {
+            WorkoutType.tempo => _tempo(
+              _half((t.miles * 0.18).clamp(4.0, 9.0).toDouble()),
+            ),
+            null => null,
+            _ => _intervals(_half((t.miles * 0.16).clamp(4.0, 8.0).toDouble())),
+          };
+    if (quality != null && quality.miles > long) quality = null;
+
+    while (true) {
+      final hard = quality?.miles ?? 0.0;
+      // Easy runs share what's left, at least 3 miles each. Light weeks get
+      // fewer runs rather than lots of tiny ones.
+      final left = t.miles - long - hard;
+      final maxEasy = daysPerWeek - 1 - (quality == null ? 0 : 1);
+      final count = math.max(1, math.min(maxEasy, (left / 3).floor()));
+      // With six runs, the day after the Headliner is a short recovery run.
+      final hasRecovery =
+          1 + (quality == null ? 0 : 1) + count == 6 && left >= 3 * count;
+      final each = hasRecovery
+          ? _half((left - 3) / (count - 1))
+          : _half(left / count);
+      final easy = [
+        if (hasRecovery) 3.0,
+        for (var i = hasRecovery ? 1 : 0; i < count; i++)
+          each.clamp(3.0, long).toDouble(),
+      ];
+      double total() => easy.fold(long + hard, (a, b) => a + b);
+      bool trim(double floor) {
+        while (total() > limit) {
+          final i = easy.lastIndexWhere((m) => m > floor);
+          if (i < 0) return false;
+          easy[i] -= 0.5;
+        }
+        return true;
+      }
+
+      while (!trim(2.5) && easy.length > 1) {
+        easy.removeLast();
+      }
+      if (total() > limit && quality != null) {
+        quality = null;
+        continue;
+      }
+      trim(2);
+      while (total() > limit && long > 3) {
+        long -= 0.5;
+      }
+      return (
+        long: long,
+        quality: quality,
+        easy: easy,
+        hasRecovery: hasRecovery && easy.length == count,
+      );
+    }
+  }
+
   List<PlannedShow> _weekShows(
     TourSetup setup,
     DateTime start,
     _WeekTarget t,
     TourPaces? paces,
+    double limit,
   ) {
-    final long = math.max(3.0, t.longMiles);
-    final wantsQuality = t.quality != null && setup.daysPerWeek >= 3;
-    var qualityMiles = 0.0;
-    if (wantsQuality) {
-      final share = t.quality == WorkoutType.tempo ? 0.18 : 0.16;
-      final cap = t.quality == WorkoutType.tempo ? 9.0 : 8.0;
-      qualityMiles = _half((t.miles * share).clamp(4.0, cap).toDouble());
-    }
-    final quality = !wantsQuality
-        ? null
-        : t.quality == WorkoutType.tempo
-        ? _tempo(qualityMiles)
-        : _intervals(qualityMiles);
-
-    // Easy runs share what's left, at least 3 miles each. Light weeks get
-    // fewer runs rather than lots of tiny ones.
-    final left = t.miles - long - (quality?.miles ?? 0);
-    final maxEasy = setup.daysPerWeek - 1 - (quality == null ? 0 : 1);
-    final easyCount = math.max(1, math.min(maxEasy, (left / 3).floor()));
-    final runs = 1 + (quality == null ? 0 : 1) + easyCount;
+    final split = _split(t, setup.daysPerWeek, limit);
+    final (:long, :quality, :easy, :hasRecovery) = split;
+    final runs = 1 + (quality == null ? 0 : 1) + easy.length;
     final offsets = _dayOffsets[runs]!;
-
-    // With six runs, the day after the Headliner is a short recovery run.
-    final hasRecovery = runs == 6 && left >= 3 * easyCount;
-    final easyEach = hasRecovery
-        ? math.max(3.0, _half((left - 3) / (easyCount - 1)))
-        : math.max(3.0, _half(left / easyCount));
 
     final headlinerIdx = (setup.headlinerWeekday - start.weekday) % 7;
     DateTime dayAt(int offset) => _addDays(start, (headlinerIdx + offset) % 7);
@@ -880,16 +955,14 @@ class TourBuilder {
       (0, _headliner(long, paces == null ? 0 : t.raceFinish)),
     ];
     final qualityOffset = runs == 2 ? 3 : 2;
-    var easyLeft = easyCount;
+    var nextEasy = 0;
     for (final off in offsets.skip(1)) {
       if (quality != null && off == qualityOffset) {
         workouts.add((off, quality));
       } else if (hasRecovery && off == 1) {
-        workouts.add((off, _easy(3, recovery: true)));
-        easyLeft--;
-      } else if (easyLeft > 0) {
-        workouts.add((off, _easy(easyEach)));
-        easyLeft--;
+        workouts.add((off, _easy(easy[nextEasy++], recovery: true)));
+      } else if (nextEasy < easy.length) {
+        workouts.add((off, _easy(easy[nextEasy++])));
       }
     }
     final shows = [

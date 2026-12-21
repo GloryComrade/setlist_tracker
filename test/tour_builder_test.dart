@@ -410,4 +410,92 @@ void main() {
       expect(d.weekday, DateTime.sunday);
     });
   });
+
+  group('promises every plan keeps', () {
+    final plans = <(TourSetup, Tour)>[
+      for (final d in RaceDistance.values)
+        for (final g in TourGoal.values)
+          for (final base in [3.0, 8.0, 10.0, 15.0, 20.0, 25.0, 30.0, 40.0])
+            for (final share in [0.3, 0.4, 0.5])
+              for (final days in [3, 4, 5, 6])
+                for (final weeks in [8, 12, 16, 18])
+                  () {
+                    final s = _setup(
+                      race: _today.add(Duration(days: weeks * 7 - 1)),
+                      distance: d,
+                      goal: g,
+                      weekly: base,
+                      longest: base * share,
+                      days: days,
+                    );
+                    return (s, _tour(s));
+                  }(),
+    ];
+    String about(TourSetup s, TourWeek w) =>
+        '${s.raceDistance.name} ${s.goal.name} ${s.currentWeeklyMiles} mi, '
+        '${s.daysPerWeek} days, week ${w.number}: '
+        '${[for (final r in w.shows) r.distanceMiles]}';
+
+    test('the Headliner is never shorter than another run', () {
+      for (final (s, tour) in plans) {
+        for (final w in tour.weeks) {
+          final long = w.shows
+              .where((r) => r.workoutType == WorkoutType.long)
+              .firstOrNull;
+          if (long == null) continue;
+          for (final r in w.shows) {
+            expect(
+              r.distanceMiles,
+              lessThanOrEqualTo(long.distanceMiles),
+              reason: about(s, w),
+            );
+          }
+        }
+      }
+    });
+
+    test('no week adds more than 10% to the biggest one before it', () {
+      for (final (s, tour) in plans) {
+        var high = s.currentWeeklyMiles < 8 ? 8.0 : s.currentWeeklyMiles;
+        for (final w in tour.weeks) {
+          if (w.shows.any((r) => r.isRace)) continue;
+          expect(
+            w.plannedMiles,
+            lessThanOrEqualTo(high * 1.10 + 0.501),
+            reason: about(s, w),
+          );
+          if (w.number == 1 && w.plannedMiles < high * 0.85 ||
+              w.plannedMiles > high) {
+            high = w.plannedMiles;
+          }
+        }
+      }
+    });
+
+    test('no run is under 2 miles and none share a day', () {
+      for (final (s, tour) in plans) {
+        for (final w in tour.weeks) {
+          expect({for (final r in w.shows) r.date}, hasLength(w.shows.length));
+          for (final r in w.shows) {
+            expect(
+              r.distanceMiles,
+              greaterThanOrEqualTo(2),
+              reason: about(s, w),
+            );
+          }
+        }
+      }
+    });
+
+    test('says so when the days can’t hold the miles you run now', () {
+      TourBuild build(int days) => TourBuilder().build(
+        _setup(weekly: 40, longest: 10, days: days),
+        today: _today,
+      );
+      bool warned(TourBuild b) =>
+          b.checks.any((c) => c.title == 'Fewer miles than you run now');
+      expect(warned(build(3)), isTrue);
+      expect(warned(build(5)), isFalse);
+    });
+  });
 }
