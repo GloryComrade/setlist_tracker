@@ -1,6 +1,7 @@
 # Publishes the app to Cloudflare on every push to main: one Worker serves the
 # website and runs the backend (sign-in, syncing, The Crew, song search), with
-# its data in a D1 database. See docs/cloudflare-setup.md.
+# its data in a D1 database. See docs/cloudflare-setup.md. The tests run first,
+# and nothing is published if one fails.
 #
 # Needs, in GitHub → Settings → Secrets and variables → Actions:
 #   Secrets:   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
@@ -22,7 +23,11 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: tests
     if: ${{ vars.D1_DATABASE_ID != '' }}
     runs-on: ubuntu-latest
     environment:

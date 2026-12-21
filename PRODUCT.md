@@ -12,13 +12,13 @@
 web
 
 The shipped product is a Flutter app served on the web at https://setlisttracker.com.
-The same code builds an iPhone app that is not on the App Store yet (TestFlight in
-progress, `docs/app-store-listing.md`). When the iPhone app ships, revisit this value
+The same code builds an iPhone app: on public TestFlight, and version 1.0 is in App
+Review as of Dec 16, 2026 (`docs/app-store-listing.md`). When the iPhone app ships, revisit this value
 **(assumption: stays `web` until then, because the web app is the only thing a visitor can open today)**.
 
 ## Users
 
-- People training for a marathon who log their own runs, on a treadmill and outdoors,
+- People training for a race, 5K to marathon, who log their own runs, on a treadmill and outdoors,
   and who run to music. **(assumption: inferred from the feature set; Ryan has not
   described his users)**
 - They use it on a phone, right after a run or while setting up a treadmill, and on a
@@ -60,7 +60,7 @@ web app is free to use and the planned App Store price is free.
 
 ## Operating Context
 
-- Opened in a browser at setlisttracker.com; works on a phone. iPhone app on the way.
+- Opened in a browser at setlisttracker.com; works on a phone. iPhone app on TestFlight, App Store release in review.
 - Typical loop: finish a run, Book a Show (or tap "Done as planned" on a Tour day),
   pick the Song of the Show, check The Charts.
 - At a treadmill: read the planned Tracks, or load a Saved Mix in one tap.
